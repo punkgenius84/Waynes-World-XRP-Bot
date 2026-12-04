@@ -507,7 +507,7 @@
       "active_boundary": null,
       "last_invalidation": null,
       "last_structure_change": null,
-      "last_checked_candle": "2026-12-04 04:00 UTC",
+      "last_checked_candle": "2026-12-04 12:00 UTC",
       "active_range_low": 0.8593,
       "active_range_high": 1.6581,
       "last_range_break": {
@@ -531,7 +531,7 @@
         "close": 0.9367,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2026-12-04 04:00 UTC",
+      "last_checked_candle": "2026-12-04 12:00 UTC",
       "active_range_low": 0.9141,
       "active_range_high": 0.963,
       "last_range_break": {
@@ -552,29 +552,29 @@
         "timestamp_basis": "close",
         "close": 0.9278
       },
-      "last_checked_candle": "2026-12-04 05:00 UTC"
+      "last_checked_candle": "2026-12-04 12:00 UTC"
     },
     "15m": {
-      "direction": "BEARISH",
+      "direction": "NEUTRAL",
       "last_bias_shift": {
-        "from": "NEUTRAL",
-        "to": "BEARISH",
-        "at": "2026-12-03 23:45 UTC",
+        "from": "BEARISH",
+        "to": "NEUTRAL",
+        "at": "2026-12-04 12:45 UTC",
         "timestamp_basis": "close",
-        "close": 0.853
+        "close": 0.827
       },
-      "last_checked_candle": "2026-12-04 05:00 UTC"
+      "last_checked_candle": "2026-12-04 12:45 UTC"
     },
     "5m": {
-      "direction": "BEARISH",
+      "direction": "NEUTRAL",
       "last_bias_shift": {
-        "from": "BULLISH",
-        "to": "BEARISH",
-        "at": "2026-12-03 23:45 UTC",
+        "from": "BEARISH",
+        "to": "NEUTRAL",
+        "at": "2026-12-04 12:55 UTC",
         "timestamp_basis": "close",
-        "close": 0.853
+        "close": 0.8245
       },
-      "last_checked_candle": "2026-12-04 05:00 UTC"
+      "last_checked_candle": "2026-12-04 12:55 UTC"
     }
   }
 }
