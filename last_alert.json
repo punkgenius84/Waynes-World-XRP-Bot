@@ -507,7 +507,7 @@
       "active_boundary": null,
       "last_invalidation": null,
       "last_structure_change": null,
-      "last_checked_candle": "2026-12-07 04:00 UTC",
+      "last_checked_candle": "2026-12-07 12:00 UTC",
       "active_range_low": 0.8593,
       "active_range_high": 1.6581,
       "last_range_break": {
@@ -531,8 +531,8 @@
         "close": 0.9367,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2026-12-07 04:00 UTC",
-      "active_range_low": 0.9139,
+      "last_checked_candle": "2026-12-07 12:00 UTC",
+      "active_range_low": 0.65,
       "active_range_high": 0.9631,
       "last_range_break": {
         "direction": "DOWNSIDE",
@@ -544,37 +544,37 @@
       }
     },
     "1H": {
-      "direction": "BULLISH",
+      "direction": "NEUTRAL",
       "last_bias_shift": {
-        "from": "NEUTRAL",
-        "to": "BULLISH",
-        "at": "2026-12-07 01:00 UTC",
+        "from": "BULLISH",
+        "to": "NEUTRAL",
+        "at": "2026-12-07 14:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7685
+        "close": 0.7826
       },
-      "last_checked_candle": "2026-12-07 06:00 UTC"
+      "last_checked_candle": "2026-12-07 14:00 UTC"
     },
     "15m": {
-      "direction": "BULLISH",
+      "direction": "BEARISH",
       "last_bias_shift": {
-        "from": "BEARISH",
-        "to": "BULLISH",
-        "at": "2026-12-07 06:15 UTC",
+        "from": "BULLISH",
+        "to": "BEARISH",
+        "at": "2026-12-07 14:45 UTC",
         "timestamp_basis": "close",
-        "close": 0.7881
+        "close": 0.7805
       },
-      "last_checked_candle": "2026-12-07 06:15 UTC"
+      "last_checked_candle": "2026-12-07 14:45 UTC"
     },
     "5m": {
-      "direction": "BULLISH",
+      "direction": "BEARISH",
       "last_bias_shift": {
-        "from": "NEUTRAL",
-        "to": "BULLISH",
-        "at": "2026-12-07 06:15 UTC",
+        "from": "BULLISH",
+        "to": "BEARISH",
+        "at": "2026-12-07 14:55 UTC",
         "timestamp_basis": "close",
-        "close": 0.7858
+        "close": 0.7805
       },
-      "last_checked_candle": "2026-12-07 06:15 UTC"
+      "last_checked_candle": "2026-12-07 14:55 UTC"
     }
   }
 }
