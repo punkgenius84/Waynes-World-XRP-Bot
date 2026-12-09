@@ -563,7 +563,7 @@
         "timestamp_basis": "close",
         "close": 0.7886
       },
-      "last_checked_candle": "2026-12-09 22:00 UTC"
+      "last_checked_candle": "2026-12-09 22:15 UTC"
     },
     "5m": {
       "direction": "BULLISH",
@@ -574,7 +574,7 @@
         "timestamp_basis": "close",
         "close": 0.8156
       },
-      "last_checked_candle": "2026-12-09 22:00 UTC"
+      "last_checked_candle": "2026-12-09 22:15 UTC"
     }
   }
 }
