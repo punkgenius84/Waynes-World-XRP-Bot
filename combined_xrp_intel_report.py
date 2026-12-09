@@ -1020,6 +1020,9 @@ def _structure_direction(label: str) -> str:
 # same boundary so a data-source switch can't re-record an old break.
 SAME_LEVEL_TOLERANCE = 0.002  # 0.2% of price
 
+# How far back a run looks for 4H closes it didn't see (missed/late runs).
+MAX_CATCH_UP_CANDLES = 42  # 7 days of 4H candles
+
 
 def _same_level(a: Any, b: Any, tolerance: float = SAME_LEVEL_TOLERANCE) -> bool:
     try:
@@ -1179,6 +1182,45 @@ def build_invalidation_status(state_data, df_daily, df_4h, hourly, df_15m, df_5m
             return None, None
         return float(close), stamp
 
+    def catch_up_closes(frame, last_checked):
+        """Completed 4H closes after the previous run's last checked candle,
+        oldest first, excluding the latest (close_and_stamp handles that one).
+
+        A run only ever sees its latest completed candle, so without this a
+        missed or late run would date a break to whichever candle the next run
+        happened to see. Candles whose four hourly source bars don't verify are
+        skipped, the same rule the latest candle follows."""
+        if (frame is None or frame.empty or not isinstance(frame.index, pd.DatetimeIndex)
+                or not isinstance(last_checked, str)):
+            return []
+        try:
+            last_dt = pd.to_datetime(last_checked.replace(" UTC", ""), utc=True)
+        except (ValueError, TypeError):
+            return []
+        if pd.isna(last_dt):
+            return []
+        try:
+            utc_index = pd.to_datetime(frame.index, utc=True)
+            close_times = utc_index + pd.Timedelta(minutes=240)
+            mask = (close_times > last_dt) & (close_times <= pd.Timestamp.now(tz="UTC"))
+            positions = [i for i, keep in enumerate(mask) if keep][:-1][-MAX_CATCH_UP_CANDLES:]
+        except Exception:
+            return []
+        found = []
+        for pos in positions:
+            try:
+                check = validate_4h_candle_integrity(hourly, frame.iloc[: pos + 1])
+                if str(check.get("status", "")).upper() == "UNVERIFIED":
+                    continue
+                close = float(frame["close"].iloc[pos])
+                if not np.isfinite(close) or close <= 0:
+                    continue
+                stamp = close_times[pos].strftime("%Y-%m-%d %H:%M UTC")
+                found.append((close, stamp))
+            except Exception:
+                continue
+        return found
+
     def update_structure(name, pivot_frame, confirmation_frame, label, confirm_rule):
         direction = _structure_direction(label)
         close, stamp = close_and_stamp(confirmation_frame, 240)
@@ -1201,11 +1243,16 @@ def build_invalidation_status(state_data, df_daily, df_4h, hourly, df_15m, df_5m
         already_checked = prior.get("last_checked_candle") == stamp
         old_range_low = prior.get("active_range_low")
         old_range_high = prior.get("active_range_high")
+        # Every completed close since the last run, oldest first, so a break is
+        # dated to the candle that actually confirmed it.
+        candidates = (catch_up_closes(confirmation_frame, prior.get("last_checked_candle"))
+                      + [(close, stamp)])
 
         # Test the preceding run's confirmed boundaries, never a pivot first
         # discovered on this same candle. RANGE breaks are tracked separately
         # from directional trend invalidations.
         breached = False
+        breach_close, breach_stamp = close, stamp
         same_boundary_already_recorded = (
             isinstance(last_event, dict)
             and last_event.get("from") == old_direction
@@ -1213,19 +1260,22 @@ def build_invalidation_status(state_data, df_daily, df_4h, hourly, df_15m, df_5m
             and isinstance(last_event.get("boundary"), (int, float))
             and _same_level(last_event["boundary"], old_boundary)
         )
-        if not already_checked and not same_boundary_already_recorded:
-            if old_direction == "BULLISH" and isinstance(old_boundary, (int, float)):
-                breached = close < float(old_boundary)
-            elif old_direction == "BEARISH" and isinstance(old_boundary, (int, float)):
-                breached = close > float(old_boundary)
+        if (not already_checked and not same_boundary_already_recorded
+                and old_direction in ("BULLISH", "BEARISH")
+                and isinstance(old_boundary, (int, float))):
+            for c_close, c_stamp in candidates:
+                if (c_close < float(old_boundary) if old_direction == "BULLISH"
+                        else c_close > float(old_boundary)):
+                    breached, breach_close, breach_stamp = True, c_close, c_stamp
+                    break
 
         if breached:
             last_event = {
                 "from": old_direction,
                 "to": direction,
                 "boundary": float(old_boundary),
-                "close": close,
-                "at": stamp,
+                "close": breach_close,
+                "at": breach_stamp,
                 "timestamp_basis": "close",
                 "confirmation": confirm_rule,
             }
@@ -1260,17 +1310,21 @@ def build_invalidation_status(state_data, df_daily, df_4h, hourly, df_15m, df_5m
             if (not already_checked and not same_range_break_already_recorded
                     and isinstance(range_low, (int, float))
                     and isinstance(range_high, (int, float))):
-                if close < float(range_low):
-                    range_break = {
-                        "direction": "DOWNSIDE", "boundary": float(range_low),
-                        "close": close, "at": stamp, "timestamp_basis": "close", "confirmation": confirm_rule,
-                    }
-                elif close > float(range_high):
-                    range_break = {
-                        "direction": "UPSIDE", "boundary": float(range_high),
-                        "close": close, "at": stamp, "timestamp_basis": "close",
-                        "confirmation": confirm_rule,
-                    }
+                for c_close, c_stamp in candidates:
+                    if c_close < float(range_low):
+                        range_break = {
+                            "direction": "DOWNSIDE", "boundary": float(range_low),
+                            "close": c_close, "at": c_stamp, "timestamp_basis": "close",
+                            "confirmation": confirm_rule,
+                        }
+                    elif c_close > float(range_high):
+                        range_break = {
+                            "direction": "UPSIDE", "boundary": float(range_high),
+                            "close": c_close, "at": c_stamp, "timestamp_basis": "close",
+                            "confirmation": confirm_rule,
+                        }
+                    if range_break is not None:
+                        break
         if range_break is not None:
             last_range_break = range_break
 
