@@ -555,15 +555,15 @@
       "last_checked_candle": "2026-12-09 23:00 UTC"
     },
     "15m": {
-      "direction": "BULLISH",
+      "direction": "NEUTRAL",
       "last_bias_shift": {
-        "from": "BEARISH",
+        "from": "BULLISH",
         "to": "NEUTRAL",
-        "at": "2026-12-09 04:15 UTC",
+        "at": "2026-12-09 23:15 UTC",
         "timestamp_basis": "close",
-        "close": 0.7886
+        "close": 0.8119
       },
-      "last_checked_candle": "2026-12-09 23:00 UTC"
+      "last_checked_candle": "2026-12-09 23:15 UTC"
     },
     "5m": {
       "direction": "NEUTRAL",
@@ -574,7 +574,7 @@
         "timestamp_basis": "close",
         "close": 0.8153
       },
-      "last_checked_candle": "2026-12-09 23:00 UTC"
+      "last_checked_candle": "2026-12-09 23:15 UTC"
     }
   }
 }
