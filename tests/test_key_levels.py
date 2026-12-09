@@ -293,6 +293,50 @@ class InvalidationHistoryTests(unittest.TestCase):
         self.assertEqual(event["boundary"], 1.60)
         self.assertEqual(event["close"], 1.61)
 
+    def test_feed_switch_nudging_broken_boundary_does_not_relog_break(self):
+        # Real case: CryptoCompare printed the 4H swing low at $0.9141 and the
+        # break was logged Dec 3; after the switch to Coinbase the same pivot
+        # read $0.9139 and an exact-match check re-logged it two days late.
+        previous = {
+            "direction": "DOWNSIDE", "boundary": 1.1002, "close": 1.05,
+            "at": "2026-12-03 08:00 UTC", "timestamp_basis": "close",
+            "confirmation": "4H candle close",
+        }
+        state = {"invalidation_history": {"4H": {
+            "direction": "RANGE", "active_boundary": None,
+            "active_range_low": 1.10, "active_range_high": 1.60,
+            "last_range_break": previous, "last_checked_candle": "old",
+        }}}
+        frame = self._frame(close=1.05)
+        text = build_invalidation_status(
+            state, frame, frame, frame, frame, frame,
+            "Ranging/Choppy — Sideways", "Ranging/Choppy — Sideways",
+            {"bias": "NEUTRAL"}, {"bias": "NEUTRAL"}, {"bias": "NEUTRAL"},
+        )
+        self.assertEqual(state["invalidation_history"]["4H"]["last_range_break"], previous)
+        self.assertIn("(broken boundary $1.1002; 4H candle close $1.0500)", text)
+
+    def test_distinct_lower_boundary_still_logs_new_break(self):
+        previous = {
+            "direction": "DOWNSIDE", "boundary": 1.30, "close": 1.25,
+            "at": "2026-12-03 08:00 UTC", "timestamp_basis": "close",
+            "confirmation": "4H candle close",
+        }
+        state = {"invalidation_history": {"4H": {
+            "direction": "RANGE", "active_boundary": None,
+            "active_range_low": 1.10, "active_range_high": 1.60,
+            "last_range_break": previous, "last_checked_candle": "old",
+        }}}
+        build_invalidation_status(
+            state, self._frame(close=1.05), self._frame(close=1.05), self._frame(close=1.05),
+            self._frame(close=1.05), self._frame(close=1.05),
+            "Ranging/Choppy — Sideways", "Ranging/Choppy — Sideways",
+            {"bias": "NEUTRAL"}, {"bias": "NEUTRAL"}, {"bias": "NEUTRAL"},
+        )
+        event = state["invalidation_history"]["4H"]["last_range_break"]
+        self.assertEqual(event["boundary"], 1.10)
+        self.assertEqual(event["close"], 1.05)
+
     def test_daily_range_same_broken_boundary_is_not_relogged(self):
         previous = {
             "direction": "DOWNSIDE", "boundary": 1.20, "close": 1.19,

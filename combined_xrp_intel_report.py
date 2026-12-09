@@ -1015,6 +1015,22 @@ def _structure_direction(label: str) -> str:
     return "UNKNOWN"
 
 
+# Two feeds can print the same swing pivot a few hundredths of a cent apart
+# (CryptoCompare $0.9141 vs Coinbase $0.9139). Treat levels this close as the
+# same boundary so a data-source switch can't re-record an old break.
+SAME_LEVEL_TOLERANCE = 0.002  # 0.2% of price
+
+
+def _same_level(a: Any, b: Any, tolerance: float = SAME_LEVEL_TOLERANCE) -> bool:
+    try:
+        a, b = float(a), float(b)
+    except (TypeError, ValueError):
+        return False
+    if not (np.isfinite(a) and np.isfinite(b)):
+        return False
+    return abs(a - b) <= max(1e-10, tolerance * max(abs(a), abs(b)))
+
+
 def _frame_close_stamp(
     df: Optional[pd.DataFrame], interval_minutes: int,
 ) -> Tuple[Optional[float], str]:
@@ -1195,7 +1211,7 @@ def build_invalidation_status(state_data, df_daily, df_4h, hourly, df_15m, df_5m
             and last_event.get("from") == old_direction
             and isinstance(old_boundary, (int, float))
             and isinstance(last_event.get("boundary"), (int, float))
-            and abs(float(last_event["boundary"]) - float(old_boundary)) < 1e-10
+            and _same_level(last_event["boundary"], old_boundary)
         )
         if not already_checked and not same_boundary_already_recorded:
             if old_direction == "BULLISH" and isinstance(old_boundary, (int, float)):
@@ -1228,10 +1244,10 @@ def build_invalidation_status(state_data, df_daily, df_4h, hourly, df_15m, df_5m
             and isinstance(old_range_high, (int, float))
             and (
                 (last_range_break.get("direction") == "DOWNSIDE"
-                 and abs(float(last_range_break["boundary"]) - float(old_range_low)) < 1e-10)
+                 and _same_level(last_range_break["boundary"], old_range_low))
                 or
                 (last_range_break.get("direction") == "UPSIDE"
-                 and abs(float(last_range_break["boundary"]) - float(old_range_high)) < 1e-10)
+                 and _same_level(last_range_break["boundary"], old_range_high))
             )
         )
         # Track the confirmed swing range independently for Daily and 4H.
@@ -1316,8 +1332,8 @@ def build_invalidation_status(state_data, df_daily, df_4h, hourly, df_15m, df_5m
                 range_text = (
                     f"last close-confirmed swing-range break: {last_range_break['direction']} "
                     f"{_format_candle_confirmation(last_range_break['at'], 240, last_range_break.get('timestamp_basis') == 'close')} "
-                    f"({last_range_break['confirmation']} {_fmt_px(last_range_break['boundary'])}; "
-                    f"confirmation candle close {_fmt_px(last_range_break['close'])})"
+                    f"(broken boundary {_fmt_px(last_range_break['boundary'])}; "
+                    f"{last_range_break['confirmation']} {_fmt_px(last_range_break['close'])})"
                 )
                 if last_range_break["direction"] == "DOWNSIDE" and close < float(last_range_break["boundary"]):
                     range_text = "ACTIVE DOWNSIDE BREAK — " + range_text + "; price remains below broken boundary"
