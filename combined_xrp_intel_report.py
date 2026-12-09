@@ -21,7 +21,8 @@ Core philosophy unchanged:
 - Histohour/histominute quote USD before USDT.
 - Reject live ticks that diverge >4% from last candle close.
 - 24h % uses the same spot vs hourly close ~24h ago.
-- Coinbase hourly fallback when CryptoCompare is rate-limited.
+- Coinbase public candles/ticker are the primary data source (no API key);
+  CryptoCompare is the backup.
 """
 
 from __future__ import annotations
@@ -96,6 +97,7 @@ NEWS_ENDPOINT             = "https://min-api.cryptocompare.com/data/v2/news/"
 LIVE_VS_HOURLY_MAX_DIVERGENCE = 0.04
 
 COINBASE_CANDLES_URL = "https://api.exchange.coinbase.com/products/{product_id}/candles"
+COINBASE_TICKER_URL  = "https://api.exchange.coinbase.com/products/{product_id}/ticker"
 _COINBASE_GRANULARITY_SEC = {1: 60, 5: 300, 15: 900, 60: 3600, 360: 21600, 1440: 86400}
 
 
@@ -422,7 +424,7 @@ def _coinbase_candles_request(
         r = requests.get(
             COINBASE_CANDLES_URL.format(product_id=product_id),
             params=params,
-            headers={"User-Agent": "CryptoIntelBot/2.0 (Coinbase fallback)"},
+            headers={"User-Agent": "CryptoIntelBot/2.0 (Coinbase)"},
             timeout=15,
         )
         if r.status_code == 404:
@@ -482,7 +484,7 @@ def fetch_coinbase_hourly(coin: str, lookback_hours: int = 1800, tsym: str = "US
     out = pd.concat(frames, ignore_index=True)
     out["timestamp"] = pd.to_datetime(out["timestamp"], utc=True)
     out = out.sort_values("timestamp").drop_duplicates("timestamp")
-    print(f"✓ {coin}: Coinbase hourly fallback ({len(out)} bars)")
+    print(f"✓ {coin}: Coinbase hourly ({len(out)} bars)")
     return out
 
 
@@ -491,18 +493,19 @@ def fetch_data(coin: str) -> Tuple[Optional[pd.DataFrame], Optional[pd.DataFrame
     hour_limit = 72 if len(history_df) >= 200 else 2000
     df_new = pd.DataFrame(columns=_HIST_COLS)
 
-    try:
-        data_points = _fetch_histohour_raw(coin, limit=hour_limit)
-        if data_points:
-            df_new = _cc_to_ohlcv_df(data_points)
-    except Exception as e:
-        print(f"⚠️  {coin}: histohour failed → {e}")
-
-    if df_new is None or df_new.empty:
-        print(f"⚠️  {coin}: CryptoCompare hourly empty — trying Coinbase")
-        cb = fetch_coinbase_hourly(coin, lookback_hours=1800, tsym="USD")
-        if cb is not None and not cb.empty:
-            df_new = cb
+    # Coinbase public candles are the primary source (no API key, no monthly cap).
+    # CryptoCompare is the backup if Coinbase is down or doesn't list the pair.
+    cb = fetch_coinbase_hourly(coin, lookback_hours=hour_limit, tsym="USD")
+    if cb is not None and not cb.empty:
+        df_new = cb
+    else:
+        print(f"⚠️  {coin}: Coinbase hourly empty — trying CryptoCompare")
+        try:
+            data_points = _fetch_histohour_raw(coin, limit=hour_limit)
+            if data_points:
+                df_new = _cc_to_ohlcv_df(data_points)
+        except Exception as e:
+            print(f"⚠️  {coin}: histohour failed → {e}")
 
     if df_new is None or df_new.empty:
         print(f"⚠️  {coin}: no remote hourly — fallback local CSV only")
@@ -527,7 +530,31 @@ def fetch_data(coin: str) -> Tuple[Optional[pd.DataFrame], Optional[pd.DataFrame
     return hourly, df_4h, df_daily
 
 
+def fetch_coinbase_live_price(coin: str, tsym: str = "USD") -> Optional[float]:
+    """Last trade price from Coinbase's public ticker (no API key)."""
+    try:
+        r = requests.get(
+            COINBASE_TICKER_URL.format(product_id=f"{coin.upper()}-{tsym.upper()}"),
+            headers={"User-Agent": "CryptoIntelBot/2.0 (Coinbase)"},
+            timeout=10,
+        )
+        if r.status_code == 404:
+            return None
+        r.raise_for_status()
+        price = float(r.json().get("price"))
+        if not np.isfinite(price) or price <= 0:
+            raise ValueError(f"Invalid price {price}")
+        return price
+    except Exception as e:
+        print(f"⚠️  {coin}: Coinbase live {tsym} fetch failed → {e}")
+        return None
+
+
 def fetch_live_price(coin: str, tsym: str = "USD") -> Optional[float]:
+    if tsym.upper() == "USD":
+        price = fetch_coinbase_live_price(coin, "USD")
+        if price is not None:
+            return price
     try:
         r = _cc_get(CRYPTOCOMPARE_PRICE, {"fsym": coin, "tsyms": tsym})
         payload = r.json()
@@ -616,6 +643,14 @@ def calc_change_24h(price: float, hourly: Optional[pd.DataFrame]) -> float:
 
 
 def fetch_histominute(coin: str, aggregate: int, limit: int, tsym: str = "USD") -> Optional[pd.DataFrame]:
+    # Coinbase first (no key needed); CryptoCompare only as backup.
+    df_cb = fetch_coinbase_candles(coin, aggregate, tsym="USD")
+    if df_cb is not None and not df_cb.empty:
+        out = df_cb.tail(int(limit)) if limit else df_cb
+        print(f"✓ {coin}: histominute agg={aggregate} → Coinbase ({len(out)} bars)")
+        return out
+    print(f"⚠️  {coin}: Coinbase agg={aggregate} unavailable — trying CryptoCompare")
+
     last_err: Optional[Exception] = None
     quotes = list(dict.fromkeys([tsym, "USD", "USDT"]))
     for quote in quotes:
@@ -633,12 +668,6 @@ def fetch_histominute(coin: str, aggregate: int, limit: int, tsym: str = "USD") 
         except Exception as e:
             last_err = e
             print(f"⚠️  {coin}: histominute agg={aggregate} tsym={quote} failed → {e}")
-
-    df_cb = fetch_coinbase_candles(coin, aggregate, tsym="USD")
-    if df_cb is not None and not df_cb.empty:
-        out = df_cb.tail(int(limit)) if limit else df_cb
-        print(f"✓ {coin}: histominute agg={aggregate} → Coinbase fallback ({len(out)} bars)")
-        return out
 
     print(f"⚠️  {coin}: histominute agg={aggregate} unavailable ({last_err})")
     return None
