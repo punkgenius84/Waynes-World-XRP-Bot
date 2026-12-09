@@ -563,18 +563,18 @@
         "timestamp_basis": "close",
         "close": 0.8119
       },
-      "last_checked_candle": "2026-12-09 23:15 UTC"
+      "last_checked_candle": "2026-12-09 23:30 UTC"
     },
     "5m": {
-      "direction": "NEUTRAL",
+      "direction": "BEARISH",
       "last_bias_shift": {
-        "from": "BULLISH",
-        "to": "NEUTRAL",
-        "at": "2026-12-09 23:00 UTC",
+        "from": "NEUTRAL",
+        "to": "BEARISH",
+        "at": "2026-12-09 23:30 UTC",
         "timestamp_basis": "close",
-        "close": 0.8153
+        "close": 0.8125
       },
-      "last_checked_candle": "2026-12-09 23:15 UTC"
+      "last_checked_candle": "2026-12-09 23:30 UTC"
     }
   }
 }
