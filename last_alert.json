@@ -537,8 +537,8 @@
       "last_range_break": {
         "direction": "DOWNSIDE",
         "boundary": 0.9139,
-        "close": 0.7096,
-        "at": "2026-12-05 16:00 UTC",
+        "close": 0.8979,
+        "at": "2026-12-03 08:00 UTC",
         "timestamp_basis": "close",
         "confirmation": "4H candle close"
       }
