@@ -28,6 +28,10 @@ Price data comes from **Coinbase's public market data API (XRP-USD)**. It needs 
 
 Daily and 4H swing structure are tracked independently. A confirmed swing-range break is recorded only from a completed 4H candle close; the report preserves the broken boundary, close, timestamp, and whether price remains beyond it or has reclaimed it. The rolling 20-day high/low range is a separate measurement and must not be confused with a Daily or 4H swing-pivot break.
 
+Break records are dated to the candle that actually confirmed them. Each run checks every completed 4H close since the previous run (up to 7 days back), so a missed or late run can't shift a break to a later candle; catch-up candles must pass the same hourly-source check as the latest one. Levels within 0.2% of each other count as the same boundary, because two data feeds can print the same swing pivot fractions of a cent apart (for example $0.9141 vs $0.9139), and a feed switch must not re-record an old break with a new date.
+
+Swing pivots need confirmation on both sides: 10 daily bars for a Daily pivot and 15 4H bars for a 4H pivot. A new low or high therefore becomes a confirmed pivot only after that many candles, so Daily boundaries can trail recent price action by up to about 10 days.
+
 Confirmed downside breaks can be shown as **potential resistance / broken swing support** while price remains below the level. This is a role-change candidate, not an assertion that resistance has already been retested or confirmed.
 
 The report's HTF and scalper scores are heuristic conviction/alignment measures, **not probabilities or win rates**. Scalper directional alignment is reported separately from fresh-entry quality: highly extended conditions are marked **LOW — avoid chasing; wait for a reset/retest**, while elevated conditions call for a pullback/retest and defined risk. Even normal extension is only **CONDITIONAL**; directional alignment is not an entry trigger. A neutral pivot-range classification starts at a neutral baseline rather than receiving an artificially elevated score.
