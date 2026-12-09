@@ -2,13 +2,10 @@
 name: XRP Market Report Bot
 
 on:
-  schedule:
-    - cron: '0 12 * * *'   # 8 AM EDT
-    - cron: '0 16 * * *'   # 12 PM EDT
-    - cron: '0 20 * * *'   # 4 PM EDT
-    - cron: '0 0 * * *'    # 8 PM EDT
-    - cron: '0 4 * * *'    # 12 AM EDT
-    - cron: '0 8 * * *'    # 4 AM EDT
+  # Triggered by cron-job.org every 4 hours (00, 04, 08, 12, 16, 20 UTC) through the
+  # GitHub API (workflow_dispatch). GitHub's own `schedule:` trigger ran 1-2 hours late
+  # and sometimes skipped runs; keeping both would post duplicate reports, so it was
+  # removed. Running this workflow from the Actions tab also posts a full report.
   workflow_dispatch:
 
 permissions:

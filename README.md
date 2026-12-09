@@ -2,15 +2,27 @@
 
 Automated XRP market analysis and Discord reporting, including multi-timeframe structure, key levels, invalidation status, volume context, and chart output. News collection and X posting remain available as optional integrations and are disabled by default.
 
-## How it runs (GitHub Actions)
+## How it runs
 
-| Workflow | When | `RUN_MODE` | Does |
+| Trigger | When | `RUN_MODE` | Does |
 |---|---|---|---|
-| `xrp-empire-scheduled.yml` | 6x/day + manual | `report` | XRP market report to Discord; optional X/news integrations; saves `history/*.csv`, `last_alert.json`, and `surge_state.json` |
+| cron-job.org → `xrp-empire-scheduled.yml` | Every 4 hours: 00, 04, 08, 12, 16, 20 UTC (7 & 11 AM, 3 & 7 PM, 11 PM & 3 AM Eastern) | `report` | XRP market report to Discord; optional X/news integrations; saves `history/*.csv`, `last_alert.json`, and `surge_state.json` |
+| Actions tab → **Run workflow** | On demand | `report` | Same full report, posted immediately |
 
-The separate 12-minute surge workflow is **currently disabled**. Its file is retained as `.github/workflows/xrp-empire-surge.yml.disabled`, so GitHub Actions will not schedule it. When enabled, it would run five times per hour (`:06, :18, :30, :42, :54`) and check for 60-minute price moves only. It is not part of the bot's current automatic schedule.
+**Why cron-job.org:** GitHub's built-in `schedule:` trigger ran reports 1–2 hours late and sometimes skipped them. A free cron-job.org job now calls the GitHub API on time to start the workflow (`workflow_dispatch`). The GitHub schedule was removed so reports are not posted twice.
 
-The active scheduled workflow runs the normal report six times per day. Its `RUN_MODE=report` setting keeps that behavior distinct from the optional `RUN_MODE=surge` path.
+cron-job.org job settings:
+
+- **URL:** `https://api.github.com/repos/punkgenius84/Waynes-World-XRP-Bot/actions/workflows/xrp-empire-scheduled.yml/dispatches`
+- **Method:** POST, body `{"ref":"main"}`
+- **Headers:** `Accept: application/vnd.github+json`, `Authorization: Bearer <fine-grained token with Actions: read & write on this repo>`, `X-GitHub-Api-Version: 2022-11-28`, `Content-Type: application/json`
+- **A successful trigger returns HTTP 204.** If reports stop, check the job's history in cron-job.org first, then confirm the token hasn't expired.
+
+The separate 12-minute surge workflow is **currently disabled**. Its file is kept as `.github/workflows/xrp-empire-surge.yml.disabled`, so GitHub Actions won't run it. If enabled, it would run five times an hour (`:06, :18, :30, :42, :54`) and check only for 60-minute price moves.
+
+## Market data
+
+Price data comes from **Coinbase's public market data API (XRP-USD)**. It needs no API key and has no monthly cap. Hourly candles (resampled to 4H and Daily), 15-minute and 5-minute candles, and the live price are all fetched from Coinbase first. **CryptoCompare is the backup** if Coinbase fails or doesn't list a pair. Hourly history is stored in `history/*.csv`, so each run only fetches recent candles.
 
 ## Structure and score interpretation
 
@@ -28,5 +40,5 @@ Volume comparisons use the most recent **completed** candle for each timeframe, 
 
 To enable the optional integrations later, users can change `enable_news` or `post_reports_to_x` in `config.json` and configure their respective credentials. Leave both settings `false` to keep the bot focused on XRP market reports only.
 
-Optional but recommended: `CRYPTOCOMPARE_API_KEY` (keyless calls from shared runner IPs get throttled).
+Optional: `CRYPTOCOMPARE_API_KEY`, used only for the CryptoCompare backup data source.
 Optional: `GH_PAT` (the workflows fall back to the built-in token).
