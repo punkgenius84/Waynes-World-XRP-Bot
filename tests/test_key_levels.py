@@ -293,6 +293,61 @@ class InvalidationHistoryTests(unittest.TestCase):
         self.assertEqual(event["boundary"], 1.60)
         self.assertEqual(event["close"], 1.61)
 
+    def _hourly_and_4h(self, low_from_candle=-3, drop_hour_in_candle=None):
+        """60 completed 4H candles built from consistent hourly bars. Closes sit at
+        1.30, then drop to 1.05 from the given 4H candle (negative index) on."""
+        end = pd.Timestamp.now(tz="UTC").floor("4h")
+        hourly_index = pd.date_range(end=end - pd.Timedelta(hours=1), periods=240, freq="1h")
+        prices = [1.30] * 240
+        start = 240 + low_from_candle * 4
+        for i in range(start, 240):
+            prices[i] = 1.05
+        hourly = pd.DataFrame(
+            {"open": prices, "high": prices, "low": prices, "close": prices, "volume": [1.0] * 240},
+            index=hourly_index,
+        )
+        four_hour = hourly.resample("4h").agg(
+            {"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"})
+        if drop_hour_in_candle is not None:
+            drop_at = four_hour.index[drop_hour_in_candle]
+            hourly = hourly.drop(drop_at)
+        return hourly, four_hour
+
+    def _close_stamp(self, four_hour, position):
+        return (four_hour.index[position] + pd.Timedelta(hours=4)).strftime("%Y-%m-%d %H:%M UTC")
+
+    def _run_range(self, hourly, four_hour, last_checked):
+        state = {"invalidation_history": {"4H": {
+            "direction": "RANGE", "active_boundary": None,
+            "active_range_low": 1.10, "active_range_high": 1.60,
+            "last_checked_candle": last_checked,
+        }}}
+        build_invalidation_status(
+            state, None, four_hour, hourly, None, None,
+            "No Data", "Ranging/Choppy — Sideways",
+            {"bias": "NEUTRAL"}, {"bias": "NEUTRAL"}, {"bias": "NEUTRAL"},
+        )
+        return state["invalidation_history"]["4H"]["last_range_break"]
+
+    def test_missed_runs_date_break_to_the_candle_that_confirmed_it(self):
+        hourly, four_hour = self._hourly_and_4h(low_from_candle=-3)
+        # Previous run last saw the candle five back; three runs were missed.
+        event = self._run_range(hourly, four_hour, self._close_stamp(four_hour, -5))
+        self.assertEqual(event["direction"], "DOWNSIDE")
+        self.assertEqual(event["at"], self._close_stamp(four_hour, -3))
+        self.assertEqual(event["close"], 1.05)
+
+    def test_catch_up_skips_candle_with_incomplete_hourly_source(self):
+        hourly, four_hour = self._hourly_and_4h(low_from_candle=-3, drop_hour_in_candle=-3)
+        event = self._run_range(hourly, four_hour, self._close_stamp(four_hour, -5))
+        self.assertEqual(event["at"], self._close_stamp(four_hour, -2))
+
+    def test_catch_up_never_reaches_before_last_checked_candle(self):
+        hourly, four_hour = self._hourly_and_4h(low_from_candle=-3)
+        # Already checked through candle -2; only the latest is new.
+        event = self._run_range(hourly, four_hour, self._close_stamp(four_hour, -2))
+        self.assertEqual(event["at"], self._close_stamp(four_hour, -1))
+
     def test_feed_switch_nudging_broken_boundary_does_not_relog_break(self):
         # Real case: CryptoCompare printed the 4H swing low at $0.9141 and the
         # break was logged Dec 3; after the switch to Coinbase the same pivot
