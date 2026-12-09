@@ -555,7 +555,7 @@
       "last_checked_candle": "2026-12-09 21:00 UTC"
     },
     "15m": {
-      "direction": "NEUTRAL",
+      "direction": "BULLISH",
       "last_bias_shift": {
         "from": "BEARISH",
         "to": "NEUTRAL",
@@ -574,7 +574,7 @@
         "timestamp_basis": "close",
         "close": 0.8092
       },
-      "last_checked_candle": "2026-12-09 21:15 UTC"
+      "last_checked_candle": "2026-12-09 21:25 UTC"
     }
   }
 }
