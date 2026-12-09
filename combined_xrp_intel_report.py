@@ -274,7 +274,8 @@ def get_twitter_clients() -> Optional[TwitterClients]:
         return None
 
 
-twitter_clients = get_twitter_clients()
+# Only build X clients when X posting is on, so disabled runs don't log a credentials warning.
+twitter_clients = get_twitter_clients() if bool(config.get("post_reports_to_x", False)) else None
 
 pathlib.Path(HISTORY_DIR).mkdir(exist_ok=True)
 
