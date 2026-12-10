@@ -2,11 +2,19 @@
 name: XRP Market Report Bot
 
 on:
-  # Triggered by cron-job.org every 4 hours (00, 04, 08, 12, 16, 20 UTC) through the
+  # Triggered by cron-job.org (every 2 hours) through the
   # GitHub API (workflow_dispatch). GitHub's own `schedule:` trigger ran 1-2 hours late
   # and sometimes skipped runs; keeping both would post duplicate reports, so it was
   # removed. Running this workflow from the Actions tab also posts a full report.
+  # The bot posts at most one report every 110 minutes (REPORT_MIN_INTERVAL_MINUTES below), even if
+  # cron-job.org fires more often; runs in between still update price history and check for surges.
+  # Tick "force" when running by hand from the Actions tab to post a report right away.
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Post a report now even if one went out in the last 2 hours"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -66,6 +74,8 @@ jobs:
           CRYPTOCOMPARE_API_KEY: ${{ secrets.CRYPTOCOMPARE_API_KEY }}
           GITHUB_EVENT_NAME:    ${{ github.event_name }}
           FORCE_FULL_REPORT:    ${{ github.event_name == 'workflow_dispatch' && 'true' || '' }}
+          MANUAL_FORCE:         ${{ inputs.force && 'true' || '' }}
+          REPORT_MIN_INTERVAL_MINUTES: '110'
         run: python combined_xrp_intel_report.py
 
       - name: Commit state (rebase + retry, never force-push)

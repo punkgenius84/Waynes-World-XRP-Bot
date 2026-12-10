@@ -6,8 +6,8 @@ Automated XRP market analysis and Discord reporting, including multi-timeframe s
 
 | Trigger | When | `RUN_MODE` | Does |
 |---|---|---|---|
-| cron-job.org → `xrp-empire-scheduled.yml` | Every 4 hours: 00, 04, 08, 12, 16, 20 UTC (7 & 11 AM, 3 & 7 PM, 11 PM & 3 AM Eastern) | `report` | XRP market report to Discord; optional X/news integrations; saves `history/*.csv`, `last_alert.json`, and `surge_state.json` |
-| Actions tab → **Run workflow** | On demand | `report` | Same full report, posted immediately |
+| cron-job.org → `xrp-empire-scheduled.yml` | Every 2 hours (the bot posts at most one report per 110 minutes even if triggered more often) | `report` | XRP market report to Discord; optional X/news integrations; saves `history/*.csv`, `last_alert.json`, and `surge_state.json` |
+| Actions tab → **Run workflow** | On demand | `report` | Tick **force** to post right away; unticked it follows the 2-hour cap |
 
 **Why cron-job.org:** GitHub's built-in `schedule:` trigger ran reports 1–2 hours late and sometimes skipped them. A free cron-job.org job now calls the GitHub API on time to start the workflow (`workflow_dispatch`). The GitHub schedule was removed so reports are not posted twice.
 

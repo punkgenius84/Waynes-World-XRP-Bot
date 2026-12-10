@@ -2816,6 +2816,29 @@ def send_report(coin: str, hourly: pd.DataFrame, df_4h: pd.DataFrame, df_daily: 
     return discord_success or twitter_success
 
 
+def report_due(state: dict, now_utc: datetime, min_interval_minutes: float, manual_force: bool) -> tuple[bool, str]:
+    """Whether a triggered run should post a full report.
+
+    cron-job.org may fire more often than reports should go out; this caps posting to one report per
+    `min_interval_minutes`. A manual run with the `force` box ticked always posts.
+    """
+    if manual_force or min_interval_minutes <= 0:
+        return True, "forced by hand" if manual_force else "no minimum interval"
+    last = state.get("last_full_report_utc")
+    if not last:
+        return True, "no previous report recorded"
+    try:
+        last_dt = datetime.fromisoformat(str(last).replace("Z", "+00:00"))
+    except ValueError:
+        return True, "unreadable last-report time"
+    if last_dt.tzinfo is None:
+        last_dt = last_dt.replace(tzinfo=timezone.utc)
+    minutes = (now_utc - last_dt).total_seconds() / 60
+    if minutes < min_interval_minutes:
+        return False, f"last report {minutes:.0f} min ago (< {min_interval_minutes:.0f} min)"
+    return True, f"last report {minutes:.0f} min ago"
+
+
 if __name__ == "__main__":
     print("=" * 60)
     print(f"🚀 XRP MARKET REPORT BOT — {now_est.strftime('%I:%M %p %Z')}")
@@ -2835,6 +2858,16 @@ if __name__ == "__main__":
         is_scheduled = now_est.hour in scheduled_hours or (now_est.hour - 1) % 24 in scheduled_hours
 
     coins_to_process = ["XRP"]
+
+    manual_force = os.getenv("MANUAL_FORCE", "").strip().lower() == "true"
+    try:
+        min_interval = float(os.getenv("REPORT_MIN_INTERVAL_MINUTES", "110"))
+    except ValueError:
+        min_interval = 110.0
+    report_allowed = True
+    if is_forced and not surge_only:
+        report_allowed, why = report_due(state, datetime.now(timezone.utc), min_interval, manual_force)
+        print(f"Report interval check: {'POST' if report_allowed else 'SKIP'} ({why})")
 
     print(f"GITHUB_EVENT={github_event!r} | mode={'surge' if surge_only else 'report'} | forced={is_forced} | scheduled={is_scheduled}")
     # Report configuration status without exposing the secret itself.
@@ -2877,15 +2910,16 @@ if __name__ == "__main__":
             if is_surge:
                 send_surge_alert(coin, surge_pct, price, direction)
 
-            if is_forced or is_scheduled:
-                send_report(coin, hourly, df_4h, df_daily)
+            if (is_forced or is_scheduled) and report_allowed:
+                if send_report(coin, hourly, df_4h, df_daily):
+                    state["last_full_report_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
         except Exception as e:
             print(f"❌ {coin}: Unexpected error → {e}")
             import traceback
             traceback.print_exc()
 
-    if (is_forced or is_scheduled) and not surge_only:
+    if (is_forced or is_scheduled) and not surge_only and report_allowed:
         if bool(config.get("enable_news", False)):
             print("\n[NEWS — OPTIONAL INTEGRATION]")
             try:
