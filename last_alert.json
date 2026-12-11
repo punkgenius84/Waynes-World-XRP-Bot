@@ -552,7 +552,7 @@
         "timestamp_basis": "close",
         "close": 0.7822
       },
-      "last_checked_candle": "2026-12-11 13:00 UTC"
+      "last_checked_candle": "2026-12-11 15:00 UTC"
     },
     "15m": {
       "direction": "BEARISH",
@@ -563,7 +563,7 @@
         "timestamp_basis": "close",
         "close": 0.7757
       },
-      "last_checked_candle": "2026-12-11 13:00 UTC"
+      "last_checked_candle": "2026-12-11 15:00 UTC"
     },
     "5m": {
       "direction": "BEARISH",
@@ -574,8 +574,8 @@
         "timestamp_basis": "close",
         "close": 0.7757
       },
-      "last_checked_candle": "2026-12-11 13:00 UTC"
+      "last_checked_candle": "2026-12-11 15:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-11T13:00:46+00:00"
+  "last_full_report_utc": "2026-12-11T15:00:46+00:00"
 }
