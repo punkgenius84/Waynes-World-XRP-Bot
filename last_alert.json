@@ -552,30 +552,30 @@
         "timestamp_basis": "close",
         "close": 0.7808
       },
-      "last_checked_candle": "2026-12-12 09:00 UTC"
+      "last_checked_candle": "2026-12-12 11:00 UTC"
     },
     "15m": {
-      "direction": "NEUTRAL",
+      "direction": "BULLISH",
       "last_bias_shift": {
-        "from": "BULLISH",
-        "to": "NEUTRAL",
-        "at": "2026-12-12 07:00 UTC",
+        "from": "NEUTRAL",
+        "to": "BULLISH",
+        "at": "2026-12-12 11:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.779
+        "close": 0.7816
       },
-      "last_checked_candle": "2026-12-12 09:00 UTC"
+      "last_checked_candle": "2026-12-12 11:00 UTC"
     },
     "5m": {
-      "direction": "NEUTRAL",
+      "direction": "BULLISH",
       "last_bias_shift": {
-        "from": "BEARISH",
-        "to": "NEUTRAL",
-        "at": "2026-12-12 09:00 UTC",
+        "from": "NEUTRAL",
+        "to": "BULLISH",
+        "at": "2026-12-12 11:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7789
+        "close": 0.7814
       },
-      "last_checked_candle": "2026-12-12 09:00 UTC"
+      "last_checked_candle": "2026-12-12 11:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-12T09:00:54+00:00"
+  "last_full_report_utc": "2026-12-12T11:00:44+00:00"
 }
