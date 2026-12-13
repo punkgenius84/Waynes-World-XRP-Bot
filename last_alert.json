@@ -552,7 +552,7 @@
         "timestamp_basis": "close",
         "close": 0.7813
       },
-      "last_checked_candle": "2026-12-13 05:00 UTC"
+      "last_checked_candle": "2026-12-13 07:00 UTC"
     },
     "15m": {
       "direction": "BULLISH",
@@ -563,19 +563,19 @@
         "timestamp_basis": "close",
         "close": 0.7813
       },
-      "last_checked_candle": "2026-12-13 05:00 UTC"
+      "last_checked_candle": "2026-12-13 07:00 UTC"
     },
     "5m": {
-      "direction": "BULLISH",
+      "direction": "NEUTRAL",
       "last_bias_shift": {
-        "from": "NEUTRAL",
-        "to": "BULLISH",
-        "at": "2026-12-13 05:00 UTC",
+        "from": "BULLISH",
+        "to": "NEUTRAL",
+        "at": "2026-12-13 07:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7844
+        "close": 0.7909
       },
-      "last_checked_candle": "2026-12-13 05:00 UTC"
+      "last_checked_candle": "2026-12-13 07:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-13T05:00:48+00:00"
+  "last_full_report_utc": "2026-12-13T07:00:50+00:00"
 }
