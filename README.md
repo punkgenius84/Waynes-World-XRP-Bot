@@ -38,6 +38,13 @@ Swing pivots need confirmation on both sides: 10 daily bars for a Daily pivot an
 
 Confirmed downside breaks can be shown as **potential resistance / broken swing support** while price remains below the level. This is a role-change candidate, not an assertion that resistance has already been retested or confirmed.
 
+**Scalper Signal.** The scalper section leads with a backtested signal (`scalper_signal.py`), judged by where price is 24 hours later:
+- **🔴 SHORT (sell the bounce):** the daily trend is down (close below a falling 50-day EMA, which is below the 200-day) and the 1H RSI bounces above 60 while the 4H RSI is still under 70. Replayed hour by hour on Aug 2025–Dec 2026 candles after 0.1% costs: 91 signals, 55% paid after 24h, average +0.59% (61%/+0.84% in the first 60% of the data, 52%/+0.46% in the last 40%, which was never used to pick the rule).
+- **🟡 BOUNCE WATCH:** 4H RSI under 30. Shown for awareness only; it was a coin flip in testing (50% of 113, average −0.07%).
+- **⚪ NO SIGNAL:** otherwise, with what it is waiting for.
+
+Tested and rejected: the plain 1H/15m/5m EMA bias (43% in the later period), the same bias inverted (about 50% wins but it lost money), Bollinger band fades, and buying 1H dips in a daily uptrend (21 signals, 24%). Uptrends were only 6% of the history, so there is no tested long-side trend rule yet. The EMA alignment is still shown underneath as context. Every SHORT and WATCH is logged in `last_alert.json` and graded 24 hours later; the report shows the live record.
+
 **Month-End Outlook.** Each report includes a range for the month's last daily close (00:00 UTC on the 1st), rebuilt every run from the stored candles (`month_outlook.py`):
 - volatility is half recent (EWMA, λ 0.94) and half 90-day realized; past daily moves are resampled at today's volatility so XRP's fat tails are kept (20,000 simulated paths);
 - half of the last 60 days' average daily move is assumed to continue (a full tilt was tuned on one falling year; half keeps most of the benefit without betting on the trend);
