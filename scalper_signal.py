@@ -145,3 +145,108 @@ def format_signal(signal: Dict[str, Any], record: Optional[Dict[str, Any]] = Non
     elif live.get("open"):
         lines.append(f"Live: {live['open']} open, graded 24h after the signal")
     return lines
+
+
+# ---------------------------------------------------------------------- daily trend signal
+
+TREND_HOLD_HOURS = 7 * 24
+BOUNCE_HOLD_HOURS = 3 * 24
+TREND_STATE_KEY = "trend_signals"
+TREND_TESTED = {
+    "DOWN": "Tested: 75% of 24 week-long DOWN calls paid (Feb–Dec 2026), avg +1.47% after costs",
+    "UP": "No UP call ever fired in the tested history (Feb–Dec 2026); no record for this side yet",
+    "BOUNCE": "Tested: 7 of 9 paid over 3 days, avg +6.2% after costs (small sample)",
+}
+
+
+def daily_trend(df_daily: Optional[pd.DataFrame], now: datetime) -> Optional[int]:
+    """-1 downtrend / +1 uptrend / 0 none, from completed daily candles (EMA 50/200 stack + slope)."""
+    d = _completed(df_daily, 24, now)
+    if d is None or len(d) < 200:
+        return None
+    close = d["close"].astype(float)
+    e50 = close.ewm(span=50, adjust=False).mean()
+    e200 = close.ewm(span=200, adjust=False).mean()
+    last, fast, slow, before = float(close.iloc[-1]), float(e50.iloc[-1]), float(e200.iloc[-1]), float(e50.iloc[-11])
+    if last < fast < slow and fast < before:
+        return -1
+    if last > fast > slow and fast > before:
+        return 1
+    return 0
+
+
+def compute_trend_signal(df_daily: pd.DataFrame, now: Optional[datetime] = None) -> Dict[str, Any]:
+    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    trend = daily_trend(df_daily, now)
+    out: Dict[str, Any] = {"trend": trend, "bounce": False, "at": now.isoformat()}
+    d = _completed(df_daily, 24, now)
+    if trend == -1 and d is not None and len(d) > 4:
+        pop = float(d["close"].iloc[-1]) / float(d["close"].iloc[-4]) - 1
+        out["bounce"] = pop > 0.04
+        out["pop"] = pop
+    return out
+
+
+def _grade(calls: List[Dict[str, Any]], close: pd.Series, now: datetime) -> None:
+    for call in calls:
+        if "result" in call:
+            continue
+        due = datetime.fromisoformat(call["at"]) + timedelta(hours=call["hold_hours"])
+        if now < due:
+            continue
+        after = close[close.index >= pd.Timestamp(due).floor("h")]
+        if after.empty:
+            continue
+        move = float(after.iloc[0]) / call["price"] - 1
+        signed = -move if call["side"] == "SHORT" else move
+        call.update({"result": round(signed * 100, 3), "win": signed > 0})
+
+
+def record_and_score_trend(state: Dict[str, Any], signal: Dict[str, Any], price: float, hourly: pd.DataFrame,
+                           now: Optional[datetime] = None) -> Dict[str, Any]:
+    """One open trend call at a time (7-day hold); daily bounce sells separately (3-day hold)."""
+    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    calls: List[Dict[str, Any]] = state.setdefault(TREND_STATE_KEY, {}).setdefault("calls", [])
+    open_kinds = {c["kind"] for c in calls if "result" not in c
+                  and now < datetime.fromisoformat(c["at"]) + timedelta(hours=c["hold_hours"])}
+    if price and signal.get("trend") in (-1, 1) and "TREND" not in open_kinds:
+        calls.append({"kind": "TREND", "side": "SHORT" if signal["trend"] == -1 else "LONG",
+                      "at": now.isoformat(), "price": float(price), "hold_hours": TREND_HOLD_HOURS})
+    if price and signal.get("bounce") and "BOUNCE" not in open_kinds:
+        calls.append({"kind": "BOUNCE", "side": "SHORT", "at": now.isoformat(), "price": float(price),
+                      "hold_hours": BOUNCE_HOLD_HOURS})
+    close = hourly["close"].astype(float)
+    idx = close.index if close.index.tz is not None else close.index.tz_localize("UTC")
+    _grade(calls, pd.Series(close.values, index=idx), now)
+    del calls[:-200]
+    out: Dict[str, Any] = {}
+    for kind in ("TREND", "BOUNCE"):
+        scored = [c for c in calls if c["kind"] == kind and "result" in c]
+        out[kind] = {"scored": len(scored), "wins": sum(bool(c["win"]) for c in scored),
+                     "avg": (sum(c["result"] for c in scored) / len(scored)) if scored else 0.0}
+    return out
+
+
+def format_trend(signal: Dict[str, Any], record: Optional[Dict[str, Any]] = None) -> List[str]:
+    trend = signal.get("trend")
+    if trend is None:
+        return ["**Trend (7-day): ⚪ n/a** — not enough daily history"]
+    if trend == -1:
+        lines = ["**Trend (7-day): 🔴 DOWN** — daily close below a falling 50 EMA, below the 200 EMA",
+                 TREND_TESTED["DOWN"]]
+    elif trend == 1:
+        lines = ["**Trend (7-day): 🟢 UP** — daily close above a rising 50 EMA, above the 200 EMA",
+                 TREND_TESTED["UP"]]
+    else:
+        lines = ["**Trend (7-day): ⚪ NONE** — the 50/200 EMAs aren't lined up with price"]
+    if signal.get("bounce"):
+        lines.append(f"**Daily bounce sell: 🔴 ON** — up {signal['pop'] * 100:.1f}% in 3 days inside the downtrend "
+                     "(3-day hold)")
+        lines.append(TREND_TESTED["BOUNCE"])
+    live = (record or {}).get("TREND") or {}
+    if live.get("scored"):
+        lines.append(f"Trend live: {live['wins']}/{live['scored']} paid, avg {live['avg']:+.2f}%")
+    bounce = (record or {}).get("BOUNCE") or {}
+    if bounce.get("scored"):
+        lines.append(f"Bounce live: {bounce['wins']}/{bounce['scored']} paid, avg {bounce['avg']:+.2f}%")
+    return lines

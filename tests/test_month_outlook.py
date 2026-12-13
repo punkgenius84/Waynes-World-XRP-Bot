@@ -49,7 +49,7 @@ class ProjectionTests(unittest.TestCase):
         self.assertIsNone(mo.project_month_end(_daily(n=60), 1.0, now=self.now))
 
     def test_forming_day_is_excluded(self):
-        closes = mo._complete_daily_closes(self.df, self.now)
+        closes = mo._complete_days(self.df, self.now)
         self.assertLess(closes.index[-1], pd.Timestamp(self.now).normalize())
 
 
