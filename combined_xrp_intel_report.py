@@ -489,8 +489,13 @@ def fetch_coinbase_hourly(coin: str, lookback_hours: int = 1800, tsym: str = "US
     return out
 
 
+# Which feed supplied this run's recent candles, so dollar volume can say whose volume it is.
+HOURLY_SOURCE: Dict[str, str] = {}
+
+
 def fetch_data(coin: str) -> Tuple[Optional[pd.DataFrame], Optional[pd.DataFrame], Optional[pd.DataFrame]]:
     history_df = safe_load_history(coin)
+    HOURLY_SOURCE[coin.upper()] = "local history"
     hour_limit = 72 if len(history_df) >= 200 else 2000
     df_new = pd.DataFrame(columns=_HIST_COLS)
 
@@ -499,12 +504,14 @@ def fetch_data(coin: str) -> Tuple[Optional[pd.DataFrame], Optional[pd.DataFrame
     cb = fetch_coinbase_hourly(coin, lookback_hours=hour_limit, tsym="USD")
     if cb is not None and not cb.empty:
         df_new = cb
+        HOURLY_SOURCE[coin.upper()] = "Coinbase"
     else:
         print(f"⚠️  {coin}: Coinbase hourly empty — trying CryptoCompare")
         try:
             data_points = _fetch_histohour_raw(coin, limit=hour_limit)
             if data_points:
                 df_new = _cc_to_ohlcv_df(data_points)
+                HOURLY_SOURCE[coin.upper()] = "CryptoCompare aggregate"
         except Exception as e:
             print(f"⚠️  {coin}: histohour failed → {e}")
 
@@ -919,9 +926,38 @@ def market_structure(df: pd.DataFrame, timeframe: str) -> str:
             return "Bullish (HH+HL) — Uptrend"
         if h1 < h2 < h3 and l1 < l2 < l3:
             return "Bearish (LH+LL) — Downtrend"
+        # Three-in-a-row pivots are rare on the daily chart: one old swing can keep a
+        # 60% slide labelled "sideways". Also call a trend when the last two swings
+        # agree AND price sits on the same side of both 50/200 EMAs with the 50 sloping
+        # that way and the 50/200 stacked in order.
+        # Daily only: on 4H, price crosses its 50 EMA too often and the label would flip.
+        ema_trend = _ema_trend(df) if timeframe == "Daily" else "FLAT"
+        if ema_trend == "DOWN" and h1 < h2 and l1 < l2:
+            return "Bearish (LH+LL, below falling 50/200 EMA) — Downtrend"
+        if ema_trend == "UP" and h1 > h2 and l1 > l2:
+            return "Bullish (HH+HL, above rising 50/200 EMA) — Uptrend"
         return "Ranging/Choppy — Sideways"
     except Exception:
         return "Unavailable"
+
+
+def _ema_trend(df: pd.DataFrame, slope_bars: int = 10) -> str:
+    """UP / DOWN when close, EMA50 and EMA200 are stacked and EMA50 slopes that way; else FLAT."""
+    try:
+        close = df["close"].astype(float)
+        if len(close) < 200:
+            return "FLAT"
+        e50 = close.ewm(span=50, adjust=False).mean()
+        e200 = close.ewm(span=200, adjust=False).mean()
+        last, fast, slow = float(close.iloc[-1]), float(e50.iloc[-1]), float(e200.iloc[-1])
+        fast_before = float(e50.iloc[-1 - slope_bars])
+        if last < fast < slow and fast < fast_before:
+            return "DOWN"
+        if last > fast > slow and fast > fast_before:
+            return "UP"
+        return "FLAT"
+    except Exception:
+        return "FLAT"
 
 
 def _fmt_px(price: float) -> str:
@@ -996,11 +1032,11 @@ def _structural_validation_lines(
         return []
     if "Bullish" in (daily_struct or ""):
         return [
-            f"Bullish Daily structure invalidated: 4H close below Daily swing low {_fmt_px(daily_low)}"
+            f"Bullish Daily structure invalidates on a 4H close below Daily swing low {_fmt_px(daily_low)}"
         ]
     if "Bearish" in (daily_struct or ""):
         return [
-            f"Bearish Daily structure invalidated: 4H close above Daily swing high {_fmt_px(daily_high)}"
+            f"Bearish Daily structure invalidates on a 4H close above Daily swing high {_fmt_px(daily_high)}"
         ]
     return [
         f"Daily swing-structure boundary: 4H close below Daily swing low {_fmt_px(daily_low)} "
@@ -1389,7 +1425,12 @@ def build_invalidation_status(state_data, df_daily, df_4h, hourly, df_15m, df_5m
                     f"(broken boundary {_fmt_px(last_range_break['boundary'])}; "
                     f"{last_range_break['confirmation']} {_fmt_px(last_range_break['close'])})"
                 )
-                if last_range_break["direction"] == "DOWNSIDE" and close < float(last_range_break["boundary"]):
+                if _inside_post_break_range(last_range_break, close, low, high):
+                    range_text = (
+                        f"POST-BREAK RANGE — price inside a newer {name} range {_fmt_px(low)}–{_fmt_px(high)} "
+                        f"that formed after the {last_range_break['direction'].lower()} break; " + range_text
+                    )
+                elif last_range_break["direction"] == "DOWNSIDE" and close < float(last_range_break["boundary"]):
                     range_text = "ACTIVE DOWNSIDE BREAK — " + range_text + "; price remains below broken boundary"
                 elif last_range_break["direction"] == "UPSIDE" and close > float(last_range_break["boundary"]):
                     range_text = "ACTIVE UPSIDE BREAK — " + range_text + "; price remains above broken boundary"
@@ -1531,6 +1572,44 @@ def _last_swing_dates(
         return high_date, low_date
     except Exception:
         return None, None
+
+
+def _pending_daily_swings(
+    df_daily: Optional[pd.DataFrame],
+    high: Optional[float], high_date: Optional[str],
+    low: Optional[float], low_date: Optional[str],
+    window: int = 10,
+) -> str:
+    """A newer Daily extreme beyond the confirmed swing but still inside its
+    confirmation window (a Daily pivot needs `window` days on each side). Without this,
+    the report keeps quoting an older swing low while price trades well below it."""
+    if df_daily is None or len(df_daily) < window + 1 or not isinstance(df_daily.index, pd.DatetimeIndex):
+        return ""
+    parts = []
+    try:
+        recent = df_daily.tail(window)  # bars that can't be confirmed pivots yet
+        for kind, level, level_date, column, better in (
+            ("low", low, low_date, "low", lambda a, b: a < b),
+            ("high", high, high_date, "high", lambda a, b: a > b),
+        ):
+            if level is None or not level_date:
+                continue
+            after = df_daily[df_daily.index > pd.Timestamp(level_date, tz=df_daily.index.tz)]
+            if after.empty:
+                continue
+            stamp = after[column].idxmin() if kind == "low" else after[column].idxmax()
+            value = float(after[column].loc[stamp])
+            if not better(value, float(level)) or stamp not in recent.index:
+                continue
+            confirms = (pd.Timestamp(stamp) + pd.Timedelta(days=window)).strftime("%Y-%m-%d")
+            verb = "undercut" if kind == "low" else "exceeded"
+            parts.append(
+                f"newer {kind} {_fmt_px(value)} ({pd.Timestamp(stamp).strftime('%Y-%m-%d')}), "
+                f"confirms after the {confirms} UTC daily close if not {verb}"
+            )
+    except Exception:
+        return ""
+    return ("Daily swing pending: " + " / ".join(parts)) if parts else ""
 
 
 def _format_swing_pair(
@@ -1714,6 +1793,9 @@ def build_levels_block(
     h4_swing_label = _format_swing_pair(h_hi, h_hi_date, h_lo, h_lo_date)
     if daily_swing_label:
         lines.append("Daily swing pivots: " + daily_swing_label)
+    pending = _pending_daily_swings(df_daily, d_hi, d_hi_date, d_lo, d_lo_date)
+    if pending:
+        lines.append(pending)
     if h4_swing_label:
         lines.append("4H swing pivots: " + h4_swing_label)
 
@@ -1827,6 +1909,12 @@ def classify_market_condition(
 
     short_bear = sum(x == "BEARISH" for x in (k1, k15, k5))
     short_bull = sum(x == "BULLISH" for x in (k1, k15, k5))
+    h4_ranging = "Ranging" in (h4_struct or "") or "Choppy" in (h4_struct or "")
+    for word, label in (("Bearish", "DOWNTREND"), ("Bullish", "UPTREND")):
+        if word in (daily_struct or "") and h4_ranging:
+            tail = (" — short-term bounce" if short_bull >= 2 else
+                    " — short-term pressure" if short_bear >= 2 else "")
+            return f"DAILY {label} + 4H RANGE{tail}"
     if ranging and short_bear >= 2:
         return "RANGE + SHORT-TERM BEARISH PRESSURE"
     if ranging and short_bull >= 2:
@@ -2123,6 +2211,24 @@ def extension_level(rsi_val: int, bb: dict) -> str:
     return "Normal"
 
 
+def _inside_post_break_range(event: Any, price: Any, range_low: Any, range_high: Any) -> bool:
+    """True when, after a range break, price now trades inside a newer confirmed range
+    that formed entirely beyond the broken boundary (the break has played out into a new
+    range, so calling it an "active" break is stale)."""
+    try:
+        boundary = float(event["boundary"])
+        low, high, close = float(range_low), float(range_high), float(price)
+    except (TypeError, ValueError, KeyError):
+        return False
+    if not low <= close <= high:
+        return False
+    if event.get("direction") == "DOWNSIDE":
+        return high < boundary
+    if event.get("direction") == "UPSIDE":
+        return low > boundary
+    return False
+
+
 def position_outlook(
     daily_struct: str, h4_struct: str, rsi_val: int, bb: dict, confidence: int,
     price: Optional[float] = None, invalidation_history: Optional[Dict[str, Any]] = None,
@@ -2157,10 +2263,27 @@ def position_outlook(
             ) or (
                 event.get("direction") == "UPSIDE" and price > float(boundary)
             )
+            if still_broken and _inside_post_break_range(
+                    event, price, entry.get("active_range_low"), entry.get("active_range_high")):
+                still_broken = False  # the break already settled into a newer range
             if still_broken:
                 active_breaks.append(f"{timeframe} {event['direction'].lower()} break")
         if active_breaks:
             headline = "NEUTRAL BIAS — ACTIVE " + " / ".join(active_breaks).upper()
+        if ext in ("High", "Elevated"):
+            headline += " — EXTENDED"
+    elif ranging_count == 1 and (bull_count == 1 or bear_count == 1):
+        side = "BEARISH" if bear_count else "BULLISH"
+        daily_trending = ("Bearish" in (daily_struct or "")) or ("Bullish" in (daily_struct or ""))
+        if daily_trending:
+            word = "downtrend" if side == "BEARISH" else "uptrend"
+            headline = f"{side} LEAN — Daily {word}, 4H range"
+            trend = f"Daily {word}; 4H ranging (not confirming)"
+        else:
+            word = "down" if side == "BEARISH" else "up"
+            headline = f"MIXED — 4H trending {word}, Daily range"
+            trend = f"4H trend {word}; Daily ranging"
+        stance = "MIXED"
         if ext in ("High", "Elevated"):
             headline += " — EXTENDED"
     elif bull_count == 1 or bear_count == 1:
@@ -2702,7 +2825,8 @@ def send_report(coin: str, hourly: pd.DataFrame, df_4h: pd.DataFrame, df_daily: 
     if vol_4h["label"] != "No Data":
         embed.add_embed_field(
             name="📊 Volume (4H)",
-            value=f"{_fmt_compact_usd(vol_4h['last'])}\n{vol_4h['ratio']:.2f}x avg — {vol_4h['label']}\n{vol_4h['read']}\nLast completed 4H candle",
+            value=(f"{_fmt_compact_usd(vol_4h['last'])} ({HOURLY_SOURCE.get(coin.upper(), 'source unknown')} only)\n"
+                   f"{vol_4h['ratio']:.2f}x avg — {vol_4h['label']}\n{vol_4h['read']}\nLast completed 4H candle"),
             inline=True,
         )
     if vol_15m["label"] != "No Data":
