@@ -45,6 +45,7 @@ import pandas as pd
 from discord_webhook import DiscordWebhook, DiscordEmbed
 
 import month_outlook
+import scalper_signal
 
 import matplotlib
 matplotlib.use("Agg")
@@ -1747,6 +1748,18 @@ def _range_floor_watch_line(price: float, range_low: float) -> Optional[str]:
         return None
 
 
+def scalper_signal_lines(state: Dict[str, Any], hourly: pd.DataFrame, df_4h: pd.DataFrame,
+                         df_daily: pd.DataFrame, price: float) -> List[str]:
+    """The backtested scalper signal plus its live record; never blocks the report."""
+    try:
+        signal = scalper_signal.compute_signal(hourly, df_4h, df_daily)
+        record = scalper_signal.record_and_score(state, signal, price, hourly) if isinstance(state, dict) else None
+        return scalper_signal.format_signal(signal, record)
+    except Exception as exc:
+        print(f"⚠️  Scalper signal skipped → {exc}")
+        return []
+
+
 def month_outlook_text(state: Dict[str, Any], df_daily: pd.DataFrame, df_4h: pd.DataFrame,
                        hourly: pd.DataFrame, price: float) -> str:
     """Month-end range + odds at the nearest key levels; never blocks the report."""
@@ -2888,20 +2901,17 @@ def send_report(coin: str, hourly: pd.DataFrame, df_4h: pd.DataFrame, df_daily: 
         ),
         inline=True,
     )
+    signal_lines = scalper_signal_lines(state, hourly, df_4h, df_daily, price)
     embed.add_embed_field(
-        name="⚡ Scalper Outlook",
-        value=(
-            f"**{scalp_out['headline']}**\n"
-            f"Directional Alignment (heuristic, not probability): {scalper_confidence}/100{scalp_note}\n"
-            f"{scalp_out['align']}\n"
-            f"Fresh-entry quality: {scalp_out['entry_quality']}\n"
-            f"5m: {scalp_out['five']}\n"
-            f"Extension: {scalp_out['extension']}"
-        ),
-        inline=True,
+        name="⚡ Scalper Signal",
+        value="\n".join(signal_lines + [
+            f"EMA alignment (context, not the signal): {scalp_out['headline']} • {scalp_out['align']}",
+            f"Fresh-entry quality: {scalp_out['entry_quality']} • Extension: {scalp_out['extension']}",
+        ])[:1024],
+        inline=False,
     )
     embed.add_embed_field(
-        name="⚡ Scalper Bias",
+        name="⚡ EMA Bias (context)",
         value=(
             f"1H: {bias_1h['bias']} — {bias_1h['signal']}\n"
             f"15m: {bias_15m['bias']} — {bias_15m['signal']}\n"
