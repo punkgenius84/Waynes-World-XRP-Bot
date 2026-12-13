@@ -563,7 +563,7 @@
         "timestamp_basis": "close",
         "close": 0.7893
       },
-      "last_checked_candle": "2026-12-13 19:00 UTC"
+      "last_checked_candle": "2026-12-13 19:15 UTC"
     },
     "5m": {
       "direction": "BULLISH",
@@ -574,10 +574,10 @@
         "timestamp_basis": "close",
         "close": 0.7896
       },
-      "last_checked_candle": "2026-12-13 19:00 UTC"
+      "last_checked_candle": "2026-12-13 19:15 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-13T19:00:39+00:00",
+  "last_full_report_utc": "2026-12-13T19:18:53+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
