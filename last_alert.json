@@ -503,8 +503,8 @@
   },
   "invalidation_history": {
     "Daily": {
-      "direction": "RANGE",
-      "active_boundary": null,
+      "direction": "BEARISH",
+      "active_boundary": 1.6581,
       "last_invalidation": null,
       "last_structure_change": null,
       "last_checked_candle": "2026-12-13 16:00 UTC",
@@ -544,38 +544,80 @@
       }
     },
     "1H": {
-      "direction": "BEARISH",
+      "direction": "BULLISH",
       "last_bias_shift": {
-        "from": "BULLISH",
-        "to": "BEARISH",
-        "at": "2026-12-13 17:00 UTC",
+        "from": "BEARISH",
+        "to": "BULLISH",
+        "at": "2026-12-13 19:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7824
+        "close": 0.7888
       },
-      "last_checked_candle": "2026-12-13 17:00 UTC"
+      "last_checked_candle": "2026-12-13 19:00 UTC"
     },
     "15m": {
-      "direction": "BEARISH",
+      "direction": "BULLISH",
       "last_bias_shift": {
-        "from": "NEUTRAL",
-        "to": "BEARISH",
-        "at": "2026-12-13 17:00 UTC",
+        "from": "BEARISH",
+        "to": "BULLISH",
+        "at": "2026-12-13 19:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7822
+        "close": 0.7893
       },
-      "last_checked_candle": "2026-12-13 17:00 UTC"
+      "last_checked_candle": "2026-12-13 19:00 UTC"
     },
     "5m": {
-      "direction": "NEUTRAL",
+      "direction": "BULLISH",
       "last_bias_shift": {
-        "from": "BULLISH",
-        "to": "NEUTRAL",
-        "at": "2026-12-13 17:00 UTC",
+        "from": "NEUTRAL",
+        "to": "BULLISH",
+        "at": "2026-12-13 19:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7823
+        "close": 0.7896
       },
-      "last_checked_candle": "2026-12-13 17:00 UTC"
+      "last_checked_candle": "2026-12-13 19:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-13T17:00:42+00:00"
+  "last_full_report_utc": "2026-12-13T19:00:39+00:00",
+  "week_outlook": {
+    "calls": {
+      "2026-W51": {
+        "made_at": "2026-12-13T19:00:37.302340+00:00",
+        "target": "2026-12-21T00:00:00+00:00",
+        "price": 0.7886,
+        "p10": 0.679200184195549,
+        "p25": 0.7250272324193082,
+        "p50": 0.7678509155092399,
+        "p75": 0.8099476515279732,
+        "p90": 0.8550635417931284
+      }
+    }
+  },
+  "month_outlook": {
+    "calls": {
+      "2026-12": {
+        "made_at": "2026-12-13T19:00:37.311668+00:00",
+        "target": "2027-01-01T00:00:00+00:00",
+        "price": 0.7886,
+        "p10": 0.5902103012444201,
+        "p25": 0.6609924065189743,
+        "p50": 0.7324426331455307,
+        "p75": 0.8063319522441663,
+        "p90": 0.8788298845058252
+      }
+    }
+  },
+  "scalper_signals": {
+    "calls": []
+  },
+  "trend_signals": {
+    "calls": [
+      {
+        "kind": "TREND",
+        "side": "SHORT",
+        "at": "2026-12-13T19:00:37.348043+00:00",
+        "price": 0.7886,
+        "hold_hours": 168
+      }
+    ]
+  }
 }
