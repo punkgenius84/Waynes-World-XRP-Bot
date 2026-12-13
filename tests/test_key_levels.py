@@ -106,13 +106,13 @@ class KeyLevelTests(unittest.TestCase):
     def test_bullish_daily_structure_uses_lower_pivot_as_invalidation(self):
         self.assertEqual(
             _structural_validation_lines("Bullish (HH+HL)", 1.65, 1.24),
-            ["Bullish Daily structure invalidated: 4H close below Daily swing low $1.2400"],
+            ["Bullish Daily structure invalidates on a 4H close below Daily swing low $1.2400"],
         )
 
     def test_bearish_daily_structure_uses_upper_pivot_as_invalidation(self):
         self.assertEqual(
             _structural_validation_lines("Bearish (LH+LL)", 1.65, 1.24),
-            ["Bearish Daily structure invalidated: 4H close above Daily swing high $1.6500"],
+            ["Bearish Daily structure invalidates on a 4H close above Daily swing high $1.6500"],
         )
 
     def test_ranging_daily_structure_describes_two_range_breaks_not_invalidation(self):
