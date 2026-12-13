@@ -172,19 +172,50 @@ def pick_levels(odds: List[Dict[str, Any]], price: float, per_side: int = 2) -> 
     return picked
 
 
+_BUCKETS = ((0.10, "long shot"), (0.35, "unlikely"), (0.65, "toss-up"), (0.90, "likely"), (1.01, "near-sure"))
+
+
+def _bucket(p: float) -> int:
+    for i, (edge, _) in enumerate(_BUCKETS):
+        if p < edge:
+            return i
+    return len(_BUCKETS) - 1
+
+
+def verdict(crowd: float, mine: float, side: str = "above") -> str:
+    """Plain-English read of one level. A touch is easier than a close, so the crowd
+    running one notch higher than us still counts as agreeing."""
+    c, m = _bucket(crowd), _bucket(mine)
+    if abs(c - m) <= 1:
+        if max(crowd, mine) < 0.35:
+            return "we agree: unlikely"
+        if min(crowd, mine) >= 0.60:
+            return "we agree: likely"
+        return "we agree: could go either way"
+    if c > m:
+        return "crowd sees more upside than us" if side == "above" else "crowd sees more downside than us"
+    return "we're more confident than the crowd"
+
+
 def format_comparison(picked: List[Dict[str, Any]], ours: Dict[float, float], month_label: str,
                       range80: Optional[tuple] = None) -> str:
     if not picked:
         return ""
-    lines = []
+    lines = ["Bettors on Polymarket/Kalshi wager on XRP *touching* a price any time this month "
+             "(a quick wick counts). Our number is for a *daily close* there, which is harder, "
+             "so ours should read lower. Nobody wins or loses until the month ends.", ""]
     for row in picked:
-        arrow = "↑" if row["side"] == "above" else "↓"
+        arrow = "⬆️" if row["side"] == "above" else "⬇️"
         level = f"${row['level']:,.2f}"
+        crowd = row["odds"]
         mine = ours.get(round(row["level"], 6))
-        ours_text = f" • us {mine * 100:.0f}% (a daily close)" if mine is not None else ""
-        lines.append(f"{arrow}{level}: {row['venue']} {row['odds'] * 100:.0f}% (any touch){ours_text}")
+        if mine is None:
+            lines.append(f"{arrow} {level}: crowd {crowd * 100:.0f}% ({row['venue']})")
+            continue
+        lines.append(f"{arrow} {level}: crowd {crowd * 100:.0f}% • us {mine * 100:.0f}% → {verdict(crowd, mine, row['side'])}")
     if range80:
-        lines.append(f"Our 80% range for the {month_label} close: ${range80[0]:,.4f}–${range80[1]:,.4f}")
-    lines.append("A touch is easier than a daily close, so the market % should run higher; "
-                 "a much bigger gap means the crowd expects more volatility than our model")
+        lines.append("")
+        lines.append(f"Our best guess for the {month_label} close: ${range80[0]:,.4f}–${range80[1]:,.4f} "
+                     "(lands inside this range about 8 times in 10)")
+    lines.append("Big gaps mean the crowd expects wilder swings than our model does.")
     return "\n".join(lines)

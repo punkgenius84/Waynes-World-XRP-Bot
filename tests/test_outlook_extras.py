@@ -126,7 +126,17 @@ class MarketTests(unittest.TestCase):
         picked = mk.pick_levels(odds, 0.79)
         self.assertEqual({p["level"] for p in picked}, {1.0, 0.6})
         text = mk.format_comparison(picked, {1.0: 0.08, 0.6: 0.08}, "Dec 31", (0.59, 0.88))
-        self.assertIn("↓$0.60: Polymarket 46% (any touch) • us 8% (a daily close)", text)
+        self.assertIn("⬇️ $0.60: crowd 46% • us 8% → crowd sees more downside than us", text)
+        self.assertIn("⬆️ $1.00: crowd 26% • us 8% → we agree: unlikely", text)
+        self.assertIn("about 8 times in 10", text)
+
+    def test_verdicts_read_plainly(self):
+        self.assertEqual(mk.verdict(0.94, 0.81), "we agree: likely")
+        self.assertEqual(mk.verdict(0.17, 0.08), "we agree: unlikely")
+        self.assertEqual(mk.verdict(0.09, 0.02), "we agree: unlikely")
+        self.assertEqual(mk.verdict(0.50, 0.40), "we agree: could go either way")
+        self.assertEqual(mk.verdict(0.70, 0.20), "crowd sees more upside than us")
+        self.assertEqual(mk.verdict(0.70, 0.20, "below"), "crowd sees more downside than us")
 
 
 class EmbedGuardTests(unittest.TestCase):
