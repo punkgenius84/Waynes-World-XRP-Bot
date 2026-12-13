@@ -1767,7 +1767,7 @@ def scalper_signal_lines(state: Dict[str, Any], hourly: pd.DataFrame, df_4h: pd.
 
 EMBED_LIMIT = 5900  # Discord rejects an embed over 6,000 characters (the whole post fails)
 _DROP_FIRST = ("⚡ EMA Bias (context)", "📦 Estimated Volume Profile", "🎲 Betting Markets vs Us (this month)",
-               "📅 Week-End Outlook")
+               "📅 Week-End Outlook")  # last-resort trims if a single message still runs over
 
 
 def _embed_size(embed: Any) -> int:
@@ -2944,8 +2944,12 @@ def send_report(coin: str, hourly: pd.DataFrame, df_4h: pd.DataFrame, df_daily: 
             inline=False,
         )
     embed.add_embed_field(name="📦 Estimated Volume Profile", value=vp_text[:1024], inline=False)
+    # Week/month outlooks and betting-market odds go in a second message: Discord caps one
+    # message at 6,000 characters across all its embeds, and the full report no longer fits.
+    outlook_embed = DiscordEmbed(title=f"{coin} Outlook & Odds", color=COINS[coin]["color"])
     for field_name, field_text in outlook_fields(state, df_daily, df_4h, hourly, price):
-        embed.add_embed_field(name=field_name, value=field_text[:1024], inline=False)
+        outlook_embed.add_embed_field(name=field_name, value=field_text[:1024], inline=False)
+    outlook_embed.set_footer(text="Ranges and odds from backtested models • not financial advice • DYOR")
     embed.add_embed_field(
         name="🎯 Position Outlook",
         value=(
@@ -3006,6 +3010,17 @@ def send_report(coin: str, hourly: pd.DataFrame, df_4h: pd.DataFrame, df_daily: 
     else:
         status = getattr(resp, "status_code", "?")
         print(f"⚠️  {coin}: Discord report failed (HTTP {status})")
+    if discord_success and getattr(outlook_embed, "fields", None):
+        try:
+            fit_embed(outlook_embed)
+            follow = DiscordWebhook(url=webhook_url, rate_limit_retry=True)
+            follow.add_embed(outlook_embed)
+            follow_resp = follow.execute()
+            ok = hasattr(follow_resp, "status_code") and 200 <= follow_resp.status_code < 300
+            print(f"{'✓' if ok else '⚠️ '} {coin}: Outlook & Odds post "
+                  f"{'sent' if ok else 'failed (HTTP ' + str(getattr(follow_resp, 'status_code', '?')) + ')'}")
+        except Exception as exc:  # the main report already went out; never fail the run over this
+            print(f"⚠️  {coin}: Outlook & Odds post failed → {exc}")
 
     twitter_success = False
     tweet_symbols   = {s.upper() for s in (config.get("tweet_report_symbols") or [])}
