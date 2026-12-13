@@ -44,6 +44,7 @@ import requests
 import pandas as pd
 from discord_webhook import DiscordWebhook, DiscordEmbed
 
+import market_odds
 import month_outlook
 import scalper_signal
 
@@ -1754,29 +1755,84 @@ def scalper_signal_lines(state: Dict[str, Any], hourly: pd.DataFrame, df_4h: pd.
     try:
         signal = scalper_signal.compute_signal(hourly, df_4h, df_daily)
         record = scalper_signal.record_and_score(state, signal, price, hourly) if isinstance(state, dict) else None
-        return scalper_signal.format_signal(signal, record)
+        lines = scalper_signal.format_signal(signal, record)
+        trend = scalper_signal.compute_trend_signal(df_daily)
+        trend_record = (scalper_signal.record_and_score_trend(state, trend, price, hourly)
+                        if isinstance(state, dict) else None)
+        return lines + scalper_signal.format_trend(trend, trend_record)
     except Exception as exc:
         print(f"⚠️  Scalper signal skipped → {exc}")
         return []
 
 
-def month_outlook_text(state: Dict[str, Any], df_daily: pd.DataFrame, df_4h: pd.DataFrame,
-                       hourly: pd.DataFrame, price: float) -> str:
-    """Month-end range + odds at the nearest key levels; never blocks the report."""
+EMBED_LIMIT = 5900  # Discord rejects an embed over 6,000 characters (the whole post fails)
+_DROP_FIRST = ("⚡ EMA Bias (context)", "📦 Estimated Volume Profile", "🎲 Betting Markets vs Us (this month)",
+               "📅 Week-End Outlook")
+
+
+def _embed_size(embed: Any) -> int:
+    footer = getattr(embed, "footer", None) or {}
+    return (len(getattr(embed, "title", "") or "") + len(getattr(embed, "description", "") or "")
+            + len(footer.get("text", "") if isinstance(footer, dict) else "")
+            + sum(len(f.get("name", "")) + len(f.get("value", "")) for f in getattr(embed, "fields", []) or []))
+
+
+def fit_embed(embed: Any, limit: int = EMBED_LIMIT) -> None:
+    """Drop the least important sections until the embed fits Discord's limit."""
+    fields = getattr(embed, "fields", None)
+    if not isinstance(fields, list):
+        return
+    for name in _DROP_FIRST:
+        if _embed_size(embed) <= limit:
+            return
+        for field in list(fields):
+            if field.get("name") == name:
+                fields.remove(field)
+                print(f"⚠️  Report over Discord's size limit; dropped section {name!r}")
+    while _embed_size(embed) > limit and fields:
+        longest = max(fields, key=lambda f: len(f.get("value", "")))
+        longest["value"] = longest["value"][: max(100, len(longest["value"]) - (_embed_size(embed) - limit) - 3)] + "…"
+
+
+def outlook_fields(state: Dict[str, Any], df_daily: pd.DataFrame, df_4h: pd.DataFrame,
+                   hourly: pd.DataFrame, price: float) -> List[Tuple[str, str]]:
+    """Week-end and month-end outlooks plus the betting-market cross-check; never blocks the report."""
+    fields: List[Tuple[str, str]] = []
     try:
         d_hi, d_lo = _last_swings(df_daily, "Daily")
         h_hi, h_lo = _last_swings(df_4h, "4H")
         week = _weekly_levels(hourly)
         res = _uniq_levels([h_hi, d_hi, week.get("week_high"), week.get("prev_high")], price, "res")
         sup = _uniq_levels([h_lo, d_lo, week.get("week_low"), week.get("prev_low")], price, "sup")
-        projection = month_outlook.project_month_end(df_daily, price, levels=list(res[:2]) + list(sup[:2]))
-        if projection is None:
-            return ""
-        record = month_outlook.record_and_score(state, projection, df_daily) if isinstance(state, dict) else None
-        return month_outlook.format_outlook(projection, record)
+        key_levels = [float(x) for x in list(res[:2]) + list(sup[:2])]
+        try:
+            market = market_odds.pick_levels(market_odds.fetch_month_odds(), price)
+        except Exception as exc:  # third-party sites must never block the report
+            print(f"⚠️  Market odds skipped → {exc}")
+            market = []
+
+        weekly = month_outlook.project_week_end(df_daily, price)
+        if weekly:
+            week_record = month_outlook.record_and_score_week(state, weekly, df_daily) if isinstance(state, dict) else None
+            fields.append(("📅 Week-End Outlook", month_outlook.format_week(weekly, week_record)))
+
+        projection = month_outlook.project_month_end(
+            df_daily, price, levels=key_levels + [m["level"] for m in market])
+        if projection:
+            record = month_outlook.record_and_score(state, projection, df_daily) if isinstance(state, dict) else None
+            all_odds = projection.get("odds", [])
+            keys = {round(x, 6) for x in key_levels}
+            shown = dict(projection, odds=[o for o in all_odds if round(o["level"], 6) in keys])
+            fields.append(("📅 Month-End Outlook", month_outlook.format_outlook(shown, record)))
+            if market:
+                ours = {round(o["level"], 6): o["any_daily_close"] for o in all_odds}
+                label = month_outlook._close_label(projection).split(" ", 1)[1]
+                text = market_odds.format_comparison(market, ours, label, (projection["p10"], projection["p90"]))
+                if text:
+                    fields.append(("🎲 Betting Markets vs Us (this month)", text))
     except Exception as exc:
-        print(f"⚠️  Month-end outlook skipped → {exc}")
-        return ""
+        print(f"⚠️  Outlook skipped → {exc}")
+    return fields
 
 
 def build_levels_block(
@@ -2888,9 +2944,8 @@ def send_report(coin: str, hourly: pd.DataFrame, df_4h: pd.DataFrame, df_daily: 
             inline=False,
         )
     embed.add_embed_field(name="📦 Estimated Volume Profile", value=vp_text[:1024], inline=False)
-    outlook_text = month_outlook_text(state, df_daily, df_4h, hourly, price)
-    if outlook_text:
-        embed.add_embed_field(name="📅 Month-End Outlook", value=outlook_text[:1024], inline=False)
+    for field_name, field_text in outlook_fields(state, df_daily, df_4h, hourly, price):
+        embed.add_embed_field(name=field_name, value=field_text[:1024], inline=False)
     embed.add_embed_field(
         name="🎯 Position Outlook",
         value=(
@@ -2935,6 +2990,7 @@ def send_report(coin: str, hourly: pd.DataFrame, df_4h: pd.DataFrame, df_daily: 
         except Exception as e:
             print(f"⚠️  {coin}: Discord chart attachment failed → {e}")
 
+    fit_embed(embed)
     webhook.add_embed(embed)
     try:
         resp = webhook.execute()
