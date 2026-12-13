@@ -38,6 +38,13 @@ Swing pivots need confirmation on both sides: 10 daily bars for a Daily pivot an
 
 Confirmed downside breaks can be shown as **potential resistance / broken swing support** while price remains below the level. This is a role-change candidate, not an assertion that resistance has already been retested or confirmed.
 
+**Month-End Outlook.** Each report includes a range for the month's last daily close (00:00 UTC on the 1st), rebuilt every run from the stored candles (`month_outlook.py`):
+- volatility is half recent (EWMA, λ 0.94) and half 90-day realized; past daily moves are resampled at today's volatility so XRP's fat tails are kept (20,000 simulated paths);
+- half of the last 60 days' average daily move is assumed to continue (a full tilt was tuned on one falling year; half keeps most of the benefit without betting on the trend);
+- it shows the middle (median), the 50% and 80% ranges, and odds at the nearest support/resistance: closing beyond the level at month end, and closing a day beyond it at any point before then.
+
+Backtest on Sep 2025–Nov 2026 (265 daily calls over 9 months): the 80% range held 79% of the time. The first call of each month is saved in `last_alert.json` and scored once the month closes; the live record replaces the backtest line once a month has been scored. It is a range with odds, not a price target, and it cannot see news shocks.
+
 The report's HTF and scalper scores are heuristic conviction/alignment measures, **not probabilities or win rates**. Scalper directional alignment is reported separately from fresh-entry quality: highly extended conditions are marked **LOW — avoid chasing; wait for a reset/retest**, while elevated conditions call for a pullback/retest and defined risk. Even normal extension is only **CONDITIONAL**; directional alignment is not an entry trigger. A neutral pivot-range classification starts at a neutral baseline rather than receiving an artificially elevated score.
 
 Dollar volume is from the feed that supplied the candles, normally **Coinbase only** (shown in the report), not the whole market; the ×-average ratios compare that same feed with itself. Volume comparisons use the most recent **completed** candle for each timeframe, not a still-forming candle with only partial elapsed volume. The latest completed 4H candle is checked against its four underlying hourly candles for coverage, OHLCV consistency, and unusually large close-to-close moves. A large but internally consistent move is flagged for source verification; missing or inconsistent source data is marked **UNVERIFIED** and cannot create a new Daily/4H structural-break record.

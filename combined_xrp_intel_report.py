@@ -44,6 +44,8 @@ import requests
 import pandas as pd
 from discord_webhook import DiscordWebhook, DiscordEmbed
 
+import month_outlook
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -1745,6 +1747,25 @@ def _range_floor_watch_line(price: float, range_low: float) -> Optional[str]:
         return None
 
 
+def month_outlook_text(state: Dict[str, Any], df_daily: pd.DataFrame, df_4h: pd.DataFrame,
+                       hourly: pd.DataFrame, price: float) -> str:
+    """Month-end range + odds at the nearest key levels; never blocks the report."""
+    try:
+        d_hi, d_lo = _last_swings(df_daily, "Daily")
+        h_hi, h_lo = _last_swings(df_4h, "4H")
+        week = _weekly_levels(hourly)
+        res = _uniq_levels([h_hi, d_hi, week.get("week_high"), week.get("prev_high")], price, "res")
+        sup = _uniq_levels([h_lo, d_lo, week.get("week_low"), week.get("prev_low")], price, "sup")
+        projection = month_outlook.project_month_end(df_daily, price, levels=list(res[:2]) + list(sup[:2]))
+        if projection is None:
+            return ""
+        record = month_outlook.record_and_score(state, projection, df_daily) if isinstance(state, dict) else None
+        return month_outlook.format_outlook(projection, record)
+    except Exception as exc:
+        print(f"⚠️  Month-end outlook skipped → {exc}")
+        return ""
+
+
 def build_levels_block(
     price: float,
     df_daily: pd.DataFrame,
@@ -2854,6 +2875,9 @@ def send_report(coin: str, hourly: pd.DataFrame, df_4h: pd.DataFrame, df_daily: 
             inline=False,
         )
     embed.add_embed_field(name="📦 Estimated Volume Profile", value=vp_text[:1024], inline=False)
+    outlook_text = month_outlook_text(state, df_daily, df_4h, hourly, price)
+    if outlook_text:
+        embed.add_embed_field(name="📅 Month-End Outlook", value=outlook_text[:1024], inline=False)
     embed.add_embed_field(
         name="🎯 Position Outlook",
         value=(
