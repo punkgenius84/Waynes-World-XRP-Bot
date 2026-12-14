@@ -507,8 +507,8 @@
       "active_boundary": 1.6581,
       "last_invalidation": null,
       "last_structure_change": null,
-      "last_checked_candle": "2026-12-13 20:00 UTC",
-      "active_range_low": 0.8593,
+      "last_checked_candle": "2026-12-14 00:00 UTC",
+      "active_range_low": 0.65,
       "active_range_high": 1.6581,
       "last_range_break": {
         "direction": "DOWNSIDE",
@@ -531,8 +531,8 @@
         "close": 0.9367,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2026-12-13 20:00 UTC",
-      "active_range_low": 0.65,
+      "last_checked_candle": "2026-12-14 00:00 UTC",
+      "active_range_low": 0.7595,
       "active_range_high": 0.8341,
       "last_range_break": {
         "direction": "DOWNSIDE",
@@ -544,15 +544,15 @@
       }
     },
     "1H": {
-      "direction": "NEUTRAL",
+      "direction": "BULLISH",
       "last_bias_shift": {
-        "from": "BULLISH",
-        "to": "NEUTRAL",
-        "at": "2026-12-13 23:00 UTC",
+        "from": "NEUTRAL",
+        "to": "BULLISH",
+        "at": "2026-12-14 01:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7863
+        "close": 0.7879
       },
-      "last_checked_candle": "2026-12-13 23:00 UTC"
+      "last_checked_candle": "2026-12-14 01:00 UTC"
     },
     "15m": {
       "direction": "BEARISH",
@@ -563,7 +563,7 @@
         "timestamp_basis": "close",
         "close": 0.7867
       },
-      "last_checked_candle": "2026-12-13 23:30 UTC"
+      "last_checked_candle": "2026-12-14 01:30 UTC"
     },
     "5m": {
       "direction": "BEARISH",
@@ -574,10 +574,10 @@
         "timestamp_basis": "close",
         "close": 0.7864
       },
-      "last_checked_candle": "2026-12-13 23:30 UTC"
+      "last_checked_candle": "2026-12-14 01:30 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-13T23:30:49+00:00",
+  "last_full_report_utc": "2026-12-14T01:30:42+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
@@ -607,7 +607,14 @@
     }
   },
   "scalper_signals": {
-    "calls": []
+    "calls": [
+      {
+        "at": "2026-12-14T01:30:38.691887+00:00",
+        "direction": "SHORT",
+        "price": 0.7851,
+        "reason": "daily downtrend + 1H RSI 67 bounce (sell the bounce)"
+      }
+    ]
   },
   "trend_signals": {
     "calls": [
