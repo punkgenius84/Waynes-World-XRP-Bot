@@ -48,6 +48,12 @@ import market_odds
 import month_outlook
 import scalper_signal
 
+try:  # ATE daily signal (frozen indicator); the report must still post if this module fails to load
+    import ate_signal
+except Exception as _ate_exc:  # noqa: BLE001
+    ate_signal = None
+    print(f"⚠️  ATE signal module unavailable → {_ate_exc}")
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -2947,6 +2953,10 @@ def send_report(coin: str, hourly: pd.DataFrame, df_4h: pd.DataFrame, df_daily: 
     # Week/month outlooks and betting-market odds go in a second message: Discord caps one
     # message at 6,000 characters across all its embeds, and the full report no longer fits.
     outlook_embed = DiscordEmbed(title=f"{coin} Outlook & Odds", color=COINS[coin]["color"])
+    # ATE daily signal (XRP spot only). It goes first in this second message so it never crowds the main report.
+    if ate_signal is not None and coin.upper() in {str(c).upper() for c in (config.get("ate_signal_coins") or ["XRP"])}:
+        ate_name, ate_text = ate_signal.build_field(os.getenv("CRYPTOCOMPARE_API_KEY", "").strip())
+        outlook_embed.add_embed_field(name=ate_name, value=ate_text[:1024], inline=False)
     for field_name, field_text in outlook_fields(state, df_daily, df_4h, hourly, price):
         outlook_embed.add_embed_field(name=field_name, value=field_text[:1024], inline=False)
     outlook_embed.set_footer(text="Ranges and odds from backtested models • not financial advice • DYOR")
