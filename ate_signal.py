@@ -1,0 +1,217 @@
+"""ATE daily signal (spot) for the XRP report.
+
+"ATE market+vol" is the Adaptive Trend Ensemble with a BTC 200-day filter and volatility sizing, frozen on
+Dec 14 2026 after its walk-forward and holdout tests. Its code lives unchanged in ate_indicator/ (checked
+against ate_indicator/FROZEN_SHA256.txt by the tests). This module only fetches daily candles, picks the
+setting exactly as the walk-forward test did, and words the result. It never places a trade.
+
+Setting choice (same as the test): the walk-forward re-picked its setting every 90 days, starting
+2022-01-05, by the best Sharpe over the 730 days before each re-pick date.
+"""
+from __future__ import annotations
+
+import time
+from datetime import datetime, timedelta, timezone
+from typing import Any, Callable, Dict, Optional
+
+import numpy as np
+import pandas as pd
+import requests
+
+from ate_indicator import backtest as BT
+from ate_indicator import indicators as ind
+from ate_indicator import round4 as R4
+from ate_indicator import strategies as S
+from ate_indicator.candidates import CANDIDATES
+
+DESIGN = "ATE market+vol"
+FOLD_ANCHOR = pd.Timestamp("2022-01-05", tz="UTC")
+REPICK_DAYS, TRAIN_DAYS = 90, 730
+HISTORY_DAYS = 1500          # enough for a 730-day training window plus warm-up before the last re-pick
+COINBASE_URL = "https://api.exchange.coinbase.com/products/{pid}/candles"
+CC_HISTODAY = "https://min-api.cryptocompare.com/data/v2/histoday"
+NFA = "Backtested daily signal, not live-proven • spot only • not financial advice • DYOR"
+
+
+# --------------------------------------------------------------------------- data
+def _closed_days(df: pd.DataFrame, now: datetime) -> pd.DataFrame:
+    """Keep only finished UTC days (today's candle is still forming)."""
+    today = pd.Timestamp(now.astimezone(timezone.utc).date(), tz="UTC")
+    df = df[~df.index.duplicated(keep="last")].sort_index()
+    return df[df.index < today]
+
+
+def fetch_coinbase_daily(coin: str, days: int = HISTORY_DAYS, get=requests.get) -> Optional[pd.DataFrame]:
+    """Coinbase public daily candles, 300 per call, no key needed."""
+    end = datetime.now(timezone.utc)
+    stop = end - timedelta(days=days)
+    rows = []
+    for _ in range(int(days / 300) + 2):
+        start = max(stop, end - timedelta(days=299))
+        try:
+            r = get(COINBASE_URL.format(pid=f"{coin.upper()}-USD"),
+                    params={"granularity": 86400, "start": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                            "end": end.strftime("%Y-%m-%dT%H:%M:%SZ")},
+                    headers={"User-Agent": "CryptoIntelBot/2.0 (Coinbase)"}, timeout=15)
+            if r.status_code != 200:
+                break
+            batch = r.json()
+        except Exception as exc:  # noqa: BLE001
+            print(f"⚠️  ATE: Coinbase daily {coin} failed → {exc}")
+            break
+        if not batch:
+            break
+        rows += batch
+        end = start - timedelta(seconds=1)
+        if end <= stop:
+            break
+        time.sleep(0.15)
+    if not rows:
+        return None
+    df = pd.DataFrame(rows, columns=["time", "low", "high", "open", "close", "volume"])
+    df.index = pd.to_datetime(df["time"], unit="s", utc=True)
+    return df[["open", "high", "low", "close", "volume"]].astype(float).sort_index()
+
+
+def fetch_cryptocompare_daily(coin: str, days: int = HISTORY_DAYS, api_key: str = "", get=requests.get) -> Optional[pd.DataFrame]:
+    try:
+        headers = {"authorization": f"Apikey {api_key}"} if api_key else {}
+        r = get(CC_HISTODAY, params={"fsym": coin.upper(), "tsym": "USD", "limit": min(int(days), 2000)},
+                headers=headers, timeout=20)
+        payload = r.json()
+        pts = (payload.get("Data") or {}).get("Data") or [] if payload.get("Response") != "Error" else []
+    except Exception as exc:  # noqa: BLE001
+        print(f"⚠️  ATE: CryptoCompare daily {coin} failed → {exc}")
+        return None
+    pts = [p for p in pts if float(p.get("close") or 0) > 0]
+    if not pts:
+        return None
+    df = pd.DataFrame(pts)
+    df.index = pd.to_datetime(df["time"], unit="s", utc=True)
+    df = df.rename(columns={"volumefrom": "volume"})
+    return df[["open", "high", "low", "close", "volume"]].astype(float).sort_index()
+
+
+def fetch_daily(coin: str, api_key: str = "", now: Optional[datetime] = None,
+                fetchers: Optional[list[Callable[[], Optional[pd.DataFrame]]]] = None) -> tuple[Optional[pd.DataFrame], str]:
+    """Coinbase first, CryptoCompare as backup. Returns closed days only and the source name."""
+    now = now or datetime.now(timezone.utc)
+    fetchers = fetchers or [("Coinbase", lambda: fetch_coinbase_daily(coin)),
+                            ("CryptoCompare", lambda: fetch_cryptocompare_daily(coin, api_key=api_key))]
+    for name, fn in fetchers:
+        df = fn()
+        if df is not None and len(df):
+            df = _closed_days(df, now)
+            if len(df) >= TRAIN_DAYS + 300:
+                return df, name
+            print(f"⚠️  ATE: {name} gave only {len(df)} daily bars for {coin}")
+    return None, ""
+
+
+# --------------------------------------------------------------------------- signal
+def last_repick_date(day: pd.Timestamp) -> pd.Timestamp:
+    k = max(0, int((day - FOLD_ANCHOR).days // REPICK_DAYS))
+    return FOLD_ANCHOR + pd.Timedelta(days=REPICK_DAYS * k)
+
+
+def pick_setting(df: pd.DataFrame, as_of: pd.Timestamp) -> Optional[dict]:
+    """The setting the walk-forward would be trading on `as_of`."""
+    fn, grid = CANDIDATES[DESIGN]
+    mode = BT.MODES["spot"]
+    i = int(df.index.searchsorted(last_repick_date(as_of)))
+    if i < TRAIN_DAYS:
+        return None
+    best, best_score = None, -np.inf
+    for p in grid:
+        pos = fn(df, **p).clip(lower=0)
+        score = BT._score(BT.run_positions(df, pos, mode).iloc[i - TRAIN_DAYS:i], 365)
+        if score > best_score:
+            best, best_score = p, score
+    return best
+
+
+def positions(df: pd.DataFrame, btc_close: pd.Series) -> pd.Series:
+    """Spot position (0..1) for every day, setting re-picked on the test's 90-day calendar."""
+    R4._btc_cache["s"] = btc_close
+    fn, _ = CANDIDATES[DESIGN]
+    out = pd.Series(np.nan, index=df.index)
+    for start in sorted({last_repick_date(d) for d in df.index if d >= FOLD_ANCHOR}):
+        p = pick_setting(df, start)
+        if p is None:
+            continue
+        seg = (df.index >= start) & (df.index < start + pd.Timedelta(days=REPICK_DAYS))
+        out[seg] = fn(df, **p).clip(lower=0)[seg]
+    return out
+
+
+def compute_signal(xrp: pd.DataFrame, btc: pd.DataFrame) -> Optional[Dict[str, Any]]:
+    """Latest daily ATE signal plus the facts behind it. None if there isn't enough history."""
+    btc_close = btc["close"]
+    R4._btc_cache["s"] = btc_close
+    as_of = xrp.index[-1]
+    p = pick_setting(xrp, as_of)
+    if p is None:
+        return None
+    fn, _ = CANDIDATES[DESIGN]
+    pos = fn(xrp, **p).clip(lower=0)
+    size = float(pos.iloc[-1])
+    held = pos > 0
+    changed = held.ne(held.shift()).cumsum()
+    since = pos.index[changed == changed.iloc[-1]][0]
+
+    votes = [S.s_donchian(xrp, **q) for q in S.STRATEGIES["Donchian"][1]] + \
+            [S.s_macd(xrp, **q) for q in S.STRATEGIES["MACD"][1]]       # the same votes the ensemble counts
+    votes_up = sum(int(v.iloc[-1] > 0) for v in votes)
+    b = R4._btc_close(xrp.index)
+    b_sma = ind.sma(b, 200)
+    btc_up = bool(b.iloc[-1] > b_sma.iloc[-1])
+    vol = float(xrp["close"].pct_change().rolling(30).std().iloc[-1] * np.sqrt(365))
+    return {
+        "date": as_of.date().isoformat(), "size": size, "since": since.date().isoformat(),
+        "setting": p, "votes_up": votes_up, "votes_n": len(votes), "btc_up": btc_up, "btc": float(b.iloc[-1]),
+        "btc_sma200": float(b_sma.iloc[-1]), "vol": vol, "target": float(p["target"]),
+        "full_size": bool(p["full_size"]),
+    }
+
+
+def reason(sig: Dict[str, Any]) -> str:
+    votes = f"{sig['votes_up']} of {sig['votes_n']} trend votes up"
+    if sig["size"] <= 0:
+        if not sig["btc_up"]:
+            return f"Flat: BTC is below its 200-day average, so longs are off ({votes} on XRP)."
+        need = "over half" if sig["full_size"] else "more up than down"
+        return f"Flat: not enough XRP trend votes to buy ({votes}, needs {need})."
+    cut = sig["vol"] > sig["target"]
+    size_txt = (f"size cut because XRP's 30-day volatility is {sig['vol']:.0%} vs a {sig['target']:.0%} target"
+                if cut else "full size, volatility under target")
+    return f"Long: {votes}, BTC above its 200-day average, {size_txt}."
+
+
+def format_field(sig: Optional[Dict[str, Any]], source: str = "") -> tuple[str, str]:
+    name = "🧠 ATE Daily Signal (XRP spot)"
+    if sig is None:
+        return name, f"Not available this run (daily candles could not be fetched).\n{NFA}"
+    since = datetime.fromisoformat(sig["since"]).strftime("%b %d").replace(" 0", " ")
+    state = f"**LONG {sig['size']:.0%}** of a full position" if sig["size"] > 0 else "**FLAT** (no position)"
+    gap = sig["btc"] / sig["btc_sma200"] - 1
+    filt = (f"BTC 200-day filter: {'ON (longs allowed)' if sig['btc_up'] else 'OFF (longs blocked)'} — "
+            f"BTC {gap:+.1%} vs its 200-day avg")
+    src = f" • {source} daily closes" if source else ""
+    return name, (f"{state} since {since}\n{filt}\n{reason(sig)}\n"
+                  f"Close of {sig['date']} UTC{src}\n{NFA}")[:1024]
+
+
+def build_field(api_key: str = "") -> tuple[str, str]:
+    """Fetch, compute and word the field. Never raises: the report must go out regardless."""
+    try:
+        xrp, src = fetch_daily("XRP", api_key)
+        btc, _ = fetch_daily("BTC", api_key)
+        if xrp is None or btc is None:
+            return format_field(None)
+        sig = compute_signal(xrp, btc)
+        if sig:
+            print(f"✓ ATE: XRP spot {sig['size']:.0%} as of {sig['date']} ({src})")
+        return format_field(sig, src)
+    except Exception as exc:  # noqa: BLE001
+        print(f"⚠️  ATE signal skipped → {exc}")
+        return format_field(None)

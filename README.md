@@ -61,6 +61,21 @@ The report's HTF and scalper scores are heuristic conviction/alignment measures,
 
 Dollar volume is from the feed that supplied the candles, normally **Coinbase only** (shown in the report), not the whole market; the ×-average ratios compare that same feed with itself. Volume comparisons use the most recent **completed** candle for each timeframe, not a still-forming candle with only partial elapsed volume. The latest completed 4H candle is checked against its four underlying hourly candles for coverage, OHLCV consistency, and unusually large close-to-close moves. A large but internally consistent move is flagged for source verification; missing or inconsistent source data is marked **UNVERIFIED** and cannot create a new Daily/4H structural-break record.
 
+## ATE daily signal (XRP spot)
+
+The XRP report's second message ("XRP Outlook & Odds") opens with the **ATE Daily Signal**: the frozen
+"ATE market+vol" indicator from the xrp-indicator research project. It shows the spot position (long with a size from
+0 to 100%, or flat), how long it has held that, whether the BTC 200-day filter allows longs, and a one-line reason.
+
+- Code: `ate_indicator/` is a byte-for-byte copy of the frozen research code (hashes in `ate_indicator/FROZEN_SHA256.txt`,
+  checked by the tests). `ate_signal.py` fetches about 1,500 daily candles for XRP and BTC (Coinbase, CryptoCompare as
+  backup), keeps finished UTC days only, and picks the setting the way the walk-forward test did (re-picked every 90
+  days from 2022-01-05 on the previous 730 days).
+- `tests/test_ate_signal.py` checks the bot's positions match the research walk-forward on 799 days of real data.
+- Only XRP gets it. Other coins' reports are unchanged. To list other coins, set `"ate_signal_coins"` in config.json.
+- The signal changes once a day, after the UTC daily close. If daily candles can't be fetched, the field says so and the
+  report still posts. Backtested, not live-proven; spot only; not financial advice. The bot never places trades.
+
 ## Optional integrations and secrets
 
 `DISCORD_WEBHOOK_XRP` is used for the market report. Optional integrations: set `enable_news: true` and configure `DISCORD_WEBHOOK_NEWS` to enable news collection/posting; set `post_reports_to_x: true` and configure `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, and `X_ACCESS_SECRET` to enable X posting. Both integrations are disabled by default.
