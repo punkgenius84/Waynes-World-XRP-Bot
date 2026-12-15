@@ -507,7 +507,7 @@
       "active_boundary": 1.6581,
       "last_invalidation": null,
       "last_structure_change": null,
-      "last_checked_candle": "2026-12-15 08:00 UTC",
+      "last_checked_candle": "2026-12-15 12:00 UTC",
       "active_range_low": 0.65,
       "active_range_high": 1.6581,
       "last_range_break": {
@@ -531,7 +531,7 @@
         "close": 0.9367,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2026-12-15 08:00 UTC",
+      "last_checked_candle": "2026-12-15 12:00 UTC",
       "active_range_low": 0.7595,
       "active_range_high": 0.8341,
       "last_range_break": {
@@ -552,7 +552,7 @@
         "timestamp_basis": "close",
         "close": 0.7462
       },
-      "last_checked_candle": "2026-12-15 11:00 UTC"
+      "last_checked_candle": "2026-12-15 13:00 UTC"
     },
     "15m": {
       "direction": "BULLISH",
@@ -563,7 +563,7 @@
         "timestamp_basis": "close",
         "close": 0.7465
       },
-      "last_checked_candle": "2026-12-15 11:00 UTC"
+      "last_checked_candle": "2026-12-15 13:00 UTC"
     },
     "5m": {
       "direction": "BULLISH",
@@ -574,10 +574,10 @@
         "timestamp_basis": "close",
         "close": 0.7379
       },
-      "last_checked_candle": "2026-12-15 11:00 UTC"
+      "last_checked_candle": "2026-12-15 13:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-15T11:00:52+00:00",
+  "last_full_report_utc": "2026-12-15T13:00:58+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
@@ -622,6 +622,12 @@
         "direction": "WATCH",
         "price": 0.7475,
         "reason": "4H RSI 26 oversold \u2014 bounce watch, no tested edge"
+      },
+      {
+        "at": "2026-12-15T13:00:55.105563+00:00",
+        "direction": "SHORT",
+        "price": 0.7549,
+        "reason": "daily downtrend + 1H RSI 65 bounce (sell the bounce)"
       }
     ]
   },
