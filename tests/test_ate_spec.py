@@ -27,6 +27,12 @@ class SheetTests(unittest.TestCase):
                      "Past results do not predict future results", "Not financial advice"):
             self.assertIn(must, text)
 
+    def test_does_not_give_away_the_recipe(self):
+        text = ate_spec.to_markdown()
+        for secret in ("200-day", "30-day", "730", "90-day", "90 days", "40/60/80", "Donchian breakout",
+                       "6 MACD", "12 trend votes", "BTC filter", "vol target", "Without the add-ons"):
+            self.assertNotIn(secret, text)
+
     def test_all_twelve_holdout_coins_listed(self):
         text = ate_spec.to_markdown()
         self.assertEqual(len(ate_spec.HOLDOUT_SPOT), 12)

@@ -4,7 +4,7 @@ _Generated from `ate_spec.py`. Numbers come from the xrp-indicator research repo
 
 ## 🧠 ATE m+v: what it is
 
-**ATE market+vol** (Adaptive Trend Ensemble with a BTC market filter and volatility sizing) is a daily trend-following indicator for **XRP spot**. It says either **LONG** (with a size from 0 to 100% of a full position) or **FLAT** (no position). It never shorts and never uses leverage.
+**ATE m+v** is a daily trend-following indicator for **XRP spot**. It says either **LONG** (with a size from 0 to 100% of a full position) or **FLAT** (no position). It never shorts and never uses leverage.
 
 **⏱️ Timeframe**
 
@@ -14,12 +14,9 @@ _Generated from `ate_spec.py`. Numbers come from the xrp-indicator research repo
 
 XRP spot, long or flat. Built and tested on Binance XRPUSDT daily data. The bot reads Coinbase daily closes (CryptoCompare as backup). Not for futures or perps.
 
-**⚙️ How it decides**
+**⚙️ How it works**
 
-1. **12 trend votes:** 6 Donchian breakout settings + 6 MACD settings. A down vote only counts while XRP is below its 200-day average.
-2. **BTC filter:** longs only while BTC is above its 200-day average.
-3. **Vol sizing:** size = target ÷ XRP's 30-day volatility, capped at 100%. Wild markets get a smaller position.
-4. **Self-tuning:** 6 versions (full or partial size × 40/60/80% vol target). Every 90 days since Jan 5 2022 it switches to the version with the best risk-adjusted return over the previous 730 days.
+It blends several trend signals into one vote, only buys when the wider crypto market is in good shape, sizes each position to the risk at the time, and re-tunes itself on past data at set intervals. The exact recipe is private.
 
 **📍 Where to see it**
 
@@ -33,7 +30,7 @@ The **XRP Outlook & Odds** post in every XRP report, an @ ping on the day it fli
 
 **🔁 Walk-forward**
 
-Each 90-day stretch was traded with settings picked only from the 730 days before it, so no stretch was scored with settings that saw its own data.
+Settings were always picked from earlier data only, then traded on later data they had never seen, so no stretch was scored with settings that saw its own data.
 
 **💸 Costs**
 
@@ -122,10 +119,6 @@ More money than MACD on 12 of 12 coins, and than Donchian on 9 of 12.
 **Where it lost**
 
 **LTC -30.0%** and **ATOM -25.3%** lost money, and ETC was flat (+0.7%). On 6 coins the best standard indicator (by Sharpe) made more money (LINK, LTC, DOGE, BNB, TRX, ETC), and holding TRX beat everything. Its edge is steadier results with smaller drops across many coins, not winning every coin. Single coins rarely reach the 90% luck bar on their own; the pooled test is the real check.
-
-**Without the add-ons**
-
-The plain ensemble without the BTC filter and vol sizing did not hold up (spot +18%, perp -31%), so those two parts carry the edge.
 
 ## ⚠️ Limits
 
