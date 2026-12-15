@@ -1,7 +1,7 @@
 name: Post ATE spec sheet
 
 # Run by hand from the Actions tab. Posts the ATE m+v spec and full backtest sheet
-# (ate_spec.py) to the XRP channel as 9 messages, so it can be pinned. Nothing runs on a schedule.
+# (ate_spec.py) to the XRP channel as 6 messages, so it can be pinned. Nothing runs on a schedule.
 on:
   workflow_dispatch:
 

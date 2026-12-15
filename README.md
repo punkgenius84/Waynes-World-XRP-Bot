@@ -96,7 +96,7 @@ how it decides, how it was tested, every backtest result (XRP spot and perp, the
 coin, including the coins it lost on) and its limits. The numbers are copied from the research reports, not
 recomputed. A Markdown copy is in `docs/ATE_SPEC.md` (a test keeps it in sync).
 
-To post it to the XRP channel (9 messages, ready to pin), run **Post ATE spec sheet** from the Actions tab.
+To post it to the XRP channel (6 messages, ready to pin), run **Post ATE spec sheet** from the Actions tab.
 It uses `DISCORD_WEBHOOK_XRP`, or `DISCORD_WEBHOOK_ATE_SPEC` if you want it in a different channel.
 
 ## Optional integrations and secrets
