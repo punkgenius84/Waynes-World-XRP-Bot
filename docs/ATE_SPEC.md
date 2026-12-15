@@ -40,7 +40,7 @@ It blends several trend signals into one vote, only buys when the wider crypto m
 
 **📍 Where to see it**
 
-The **XRP Outlook & Odds** post in every XRP report, an @ ping on the day it flips, and a TradingView Pine Script version for 1D BINANCE:XRPUSDT charts.
+The **XRP Outlook & Odds** post in every XRP report, an **ATE Indicator Alert** (with an @mention) on the day it flips, and a TradingView Pine Script version for 1D BINANCE:XRPUSDT charts.
 
 ## 📖 What the numbers mean
 
