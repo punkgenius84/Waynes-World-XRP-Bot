@@ -159,6 +159,7 @@ class ReportWiringTests(unittest.TestCase):
 
         class FakeHook:
             def __init__(self, url, rate_limit_retry=True, **kw):
+                self.url = url
                 self.embeds = []
                 self.kw = kw
                 hooks.append(self)
@@ -254,6 +255,7 @@ class FlipPingTests(unittest.TestCase):
         t = A.ping_text("flat", _ping_sig(size=0.0, btc_up=False), prev, "123456789012345678")
         self.assertTrue(t.startswith("<@123456789012345678> "))
         self.assertIn("went FLAT", t)
+        self.assertIn("ATE Indicator Alert", t)
         self.assertIn("not financial advice", t)
         self.assertNotIn("<@", A.ping_text("flat", _ping_sig(size=0.0), prev))
 
@@ -269,6 +271,20 @@ class FlipPingWiringTests(ReportWiringTests):
         self.assertTrue(pings[0].kw["content"].startswith(f"<@{self.UID}>"))
         self.assertEqual(pings[0].kw["allowed_mentions"], {"parse": [], "users": [self.UID]})
         self.assertEqual(self.state[A.PING_STATE_KEY], {"date": "2026-12-14", "size": 0.52})
+
+    def test_alert_goes_to_the_report_channel_by_default(self):
+        st = {A.PING_STATE_KEY: {"date": "2026-12-13", "size": 0.0}}
+        self._run("XRP", sig=_ping_sig(size=0.52), st=st, env={"DISCORD_WEBHOOK_ATE_ALERTS": ""})
+        pings = [h for h in self.hooks if h.kw.get("content")]
+        self.assertEqual([h.url for h in pings], ["https://example.invalid/hook"])
+
+    def test_alert_uses_its_own_channel_when_set(self):
+        st = {A.PING_STATE_KEY: {"date": "2026-12-13", "size": 0.0}}
+        self._run("XRP", sig=_ping_sig(size=0.52), st=st,
+                  env={"DISCORD_WEBHOOK_ATE_ALERTS": "https://example.invalid/alerts"})
+        pings = [h for h in self.hooks if h.kw.get("content")]
+        self.assertEqual([h.url for h in pings], ["https://example.invalid/alerts"])
+        self.assertTrue(all(h.url == "https://example.invalid/hook" for h in self.hooks if not h.kw.get("content")))
 
     def test_no_flip_no_ping(self):
         st = {A.PING_STATE_KEY: {"date": "2026-12-13", "size": 0.0}}

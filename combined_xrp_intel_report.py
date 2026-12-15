@@ -3059,7 +3059,7 @@ def send_report(coin: str, hourly: pd.DataFrame, df_4h: pd.DataFrame, df_daily: 
 
 
 def send_ate_ping(coin: str, webhook_url: str, sig: Dict[str, Any]) -> bool:
-    """Separate @mention post on the day the ATE signal flips or changes size a lot.
+    """ATE Indicator Alert: a separate @mention post on the day the ATE signal flips or changes size a lot.
     Never raises. Saves the new baseline in state only after the ping (if any) went out."""
     try:
         if not bool(config.get("ate_ping_enabled", True)):
@@ -3072,21 +3072,22 @@ def send_ate_ping(coin: str, webhook_url: str, sig: Dict[str, Any]) -> bool:
             return False
         if plan["content"]:
             if not user_id:
-                print("⚠️  ATE ping: DISCORD_PING_USER_ID not set, posting without an @mention")
-            url = os.getenv("DISCORD_WEBHOOK_ATE_PING") or webhook_url
+                print("⚠️  ATE Indicator Alert: DISCORD_PING_USER_ID not set, posting without an @mention")
+            # Its own channel when DISCORD_WEBHOOK_ATE_ALERTS is set, otherwise the XRP report channel.
+            url = os.getenv("DISCORD_WEBHOOK_ATE_ALERTS", "").strip() or webhook_url
             hook = DiscordWebhook(
                 url=url, rate_limit_retry=True, content=plan["content"],
                 allowed_mentions={"parse": [], "users": [user_id] if user_id else []},
             )
             resp = hook.execute()
             if not (hasattr(resp, "status_code") and 200 <= resp.status_code < 300):
-                print(f"⚠️  {coin}: ATE ping failed (HTTP {getattr(resp, 'status_code', '?')}), will retry next run")
+                print(f"⚠️  {coin}: ATE Indicator Alert failed (HTTP {getattr(resp, 'status_code', '?')}), will retry next run")
                 return False
-            print(f"✓ {coin}: ATE ping sent ({plan.get('kind')})")
+            print(f"✓ {coin}: ATE Indicator Alert sent ({plan.get('kind')})")
         state[ate_signal.PING_STATE_KEY] = plan["record"]
         return bool(plan["content"])
     except Exception as exc:  # noqa: BLE001
-        print(f"⚠️  {coin}: ATE ping skipped → {exc}")
+        print(f"⚠️  {coin}: ATE Indicator Alert skipped → {exc}")
         return False
 
 

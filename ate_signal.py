@@ -224,10 +224,11 @@ def build_field(api_key: str = "") -> tuple[str, str]:
     return name, text
 
 
-# ---------- Flip ping ----------
-# A separate Discord message that @mentions one person, only on the day the signal flips
+# ---------- ATE Indicator Alerts ----------
+# A separate Discord message (shown to members as "ATE Indicator Alert") that @mentions one person, only on the day the signal flips
 # flat -> long, long -> flat, or changes size by at least `size_step` (0.10 = 10 points,
-# the same default as the TradingView alert). State lives in last_alert.json under "ate_ping".
+# the same default as the TradingView alert). State lives in last_alert.json under "ate_ping"
+# (the internal key keeps its old name so the saved baseline carries over).
 
 PING_STATE_KEY = "ate_ping"
 _USER_ID = re.compile(r"^\d{15,22}$")
@@ -264,9 +265,9 @@ def ping_text(kind: str, sig: Dict[str, Any], prev: Dict[str, Any], user_id: Opt
     day = datetime.fromisoformat(sig["date"]).strftime("%b %d").replace(" 0", " ")
     was = float(prev["size"])
     head = {
-        "long":   f"🟢 **ATE flip: XRP spot went LONG {sig['size']:.0%}** (was flat)",
-        "flat":   f"🔴 **ATE flip: XRP spot went FLAT** (was long {was:.0%})",
-        "resize": f"🟡 **ATE size change: XRP spot now LONG {sig['size']:.0%}** (was {was:.0%})",
+        "long":   f"🟢 **ATE Indicator Alert: XRP spot went LONG {sig['size']:.0%}** (was flat)",
+        "flat":   f"🔴 **ATE Indicator Alert: XRP spot went FLAT** (was long {was:.0%})",
+        "resize": f"🟡 **ATE Indicator Alert: XRP spot size change, now LONG {sig['size']:.0%}** (was {was:.0%})",
     }[kind]
     mention = f"<@{user_id}> " if user_id else ""
     return f"{mention}{head} on the {day} UTC daily close.\n{reason(sig)}\n{NFA}"[:2000]

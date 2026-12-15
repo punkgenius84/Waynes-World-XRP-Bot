@@ -90,8 +90,8 @@ def sheet() -> List[Dict]:
                  "It blends several trend signals into one vote, only buys when the wider crypto market is in "
                  "good shape, sizes each position to the risk at the time, and re-tunes itself on past data at set "
                  "intervals. The exact recipe is private."),
-                ("📍 Where to see it", "The **XRP Outlook & Odds** post in every XRP report, an @ ping on the day it "
-                                      "flips, and a TradingView Pine Script version for 1D BINANCE:XRPUSDT charts."),
+                ("📍 Where to see it", "The **XRP Outlook & Odds** post in every XRP report, an **ATE Indicator Alert** "
+                                      "(with an @mention) on the day it flips, and a TradingView Pine Script version for 1D BINANCE:XRPUSDT charts."),
             ],
         },
         {

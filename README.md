@@ -8,7 +8,7 @@ Automated XRP market analysis and Discord reporting, including multi-timeframe s
 1. **XRP Market Report:** structure, key levels, scores, volume, scalper signal, 7-day trend, and the chart.
 2. **XRP Outlook & Odds:** the ATE daily signal first, then the week-end and month-end outlooks and the betting-market comparison.
 
-On days the ATE signal flips, a third short message (the flip ping) is posted.
+On days the ATE signal flips, a third short message (an **ATE Indicator Alert**) is posted.
 
 ## How it runs
 
@@ -127,18 +127,22 @@ $1,000 at the start of the test:
   booster" that went full size in bull markets caught more of the rallies but ended with the same money and a deeper
   worst drop (-40% vs -25%) on set 3. ATE stays on its own.
 
-### Flip ping
+### ATE Indicator Alerts
 
 On the day the ATE signal flips (flat to long, long to flat) or its size moves by 10 points or more, the bot posts a
-separate short message in the XRP channel that @mentions one person. Quiet days get no ping, and each flip pings once
+separate short **ATE Indicator Alert** that @mentions one person. Quiet days get no alert, and each change alerts once
 (the last daily close it checked is kept in `last_alert.json` under `"ate_ping"`). The very first run only records a
-starting point. If a ping fails to post, it tries again on the next run.
+starting point. If an alert fails to post, it tries again on the next run.
 
 - `DISCORD_PING_USER_ID` (GitHub Actions secret): the numeric Discord user ID to mention. Without it the message still
   posts, just with no @mention.
-- `DISCORD_WEBHOOK_ATE_PING` (optional GitHub Actions secret) sends the ping to a different channel: set it to that
-  channel's webhook URL. Without it the ping goes to the XRP report's channel.
-- config.json: `"ate_ping_enabled"` (default true) and `"ate_ping_size_change"` (default 0.10 = 10 points).
+- `DISCORD_WEBHOOK_ATE_ALERTS` (optional GitHub Actions secret): the webhook URL of the channel the alerts should post in
+  (for example an #ate-indicator-alerts channel). Without it the alerts post in the XRP report's channel.
+  To set it up: in Discord, open that channel's settings > Integrations > Webhooks > New Webhook > Copy Webhook URL.
+  In GitHub, open this repo's Settings > Secrets and variables > Actions > New repository secret, name it
+  `DISCORD_WEBHOOK_ATE_ALERTS`, and paste the URL.
+- config.json: `"ate_ping_enabled"` (default true) and `"ate_ping_size_change"` (default 0.10 = 10 points). These
+  keys keep their original names so existing settings keep working.
 
 ### Spec and backtest sheet
 
