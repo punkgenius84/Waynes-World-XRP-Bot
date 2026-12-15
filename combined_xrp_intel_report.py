@@ -2953,9 +2953,10 @@ def send_report(coin: str, hourly: pd.DataFrame, df_4h: pd.DataFrame, df_daily: 
     # Week/month outlooks and betting-market odds go in a second message: Discord caps one
     # message at 6,000 characters across all its embeds, and the full report no longer fits.
     outlook_embed = DiscordEmbed(title=f"{coin} Outlook & Odds", color=COINS[coin]["color"])
+    ate_sig = None
     # ATE daily signal (XRP spot only). It goes first in this second message so it never crowds the main report.
     if ate_signal is not None and coin.upper() in {str(c).upper() for c in (config.get("ate_signal_coins") or ["XRP"])}:
-        ate_name, ate_text = ate_signal.build_field(os.getenv("CRYPTOCOMPARE_API_KEY", "").strip())
+        ate_name, ate_text, ate_sig = ate_signal.build_report(os.getenv("CRYPTOCOMPARE_API_KEY", "").strip())
         outlook_embed.add_embed_field(name=ate_name, value=ate_text[:1024], inline=False)
     for field_name, field_text in outlook_fields(state, df_daily, df_4h, hourly, price):
         outlook_embed.add_embed_field(name=field_name, value=field_text[:1024], inline=False)
@@ -3031,6 +3032,8 @@ def send_report(coin: str, hourly: pd.DataFrame, df_4h: pd.DataFrame, df_daily: 
                   f"{'sent' if ok else 'failed (HTTP ' + str(getattr(follow_resp, 'status_code', '?')) + ')'}")
         except Exception as exc:  # the main report already went out; never fail the run over this
             print(f"⚠️  {coin}: Outlook & Odds post failed → {exc}")
+    if discord_success and ate_sig is not None:
+        send_ate_ping(coin, webhook_url, ate_sig)
 
     twitter_success = False
     tweet_symbols   = {s.upper() for s in (config.get("tweet_report_symbols") or [])}
@@ -3053,6 +3056,38 @@ def send_report(coin: str, hourly: pd.DataFrame, df_4h: pd.DataFrame, df_daily: 
             twitter_success = upload_media_and_tweet(coin, tweet_text, chart_path)
 
     return discord_success or twitter_success
+
+
+def send_ate_ping(coin: str, webhook_url: str, sig: Dict[str, Any]) -> bool:
+    """Separate @mention post on the day the ATE signal flips or changes size a lot.
+    Never raises. Saves the new baseline in state only after the ping (if any) went out."""
+    try:
+        if not bool(config.get("ate_ping_enabled", True)):
+            return False
+        step = float(config.get("ate_ping_size_change", 0.10))
+        raw_id = os.getenv("DISCORD_PING_USER_ID") or str(config.get("ate_ping_user_id") or "")
+        user_id = ate_signal.ping_user_id(raw_id)
+        plan = ate_signal.plan_ping(state, sig, step, user_id)
+        if plan is None:
+            return False
+        if plan["content"]:
+            if not user_id:
+                print("⚠️  ATE ping: DISCORD_PING_USER_ID not set, posting without an @mention")
+            url = os.getenv("DISCORD_WEBHOOK_ATE_PING") or webhook_url
+            hook = DiscordWebhook(
+                url=url, rate_limit_retry=True, content=plan["content"],
+                allowed_mentions={"parse": [], "users": [user_id] if user_id else []},
+            )
+            resp = hook.execute()
+            if not (hasattr(resp, "status_code") and 200 <= resp.status_code < 300):
+                print(f"⚠️  {coin}: ATE ping failed (HTTP {getattr(resp, 'status_code', '?')}), will retry next run")
+                return False
+            print(f"✓ {coin}: ATE ping sent ({plan.get('kind')})")
+        state[ate_signal.PING_STATE_KEY] = plan["record"]
+        return bool(plan["content"])
+    except Exception as exc:  # noqa: BLE001
+        print(f"⚠️  {coin}: ATE ping skipped → {exc}")
+        return False
 
 
 def report_due(state: dict, now_utc: datetime, min_interval_minutes: float, manual_force: bool) -> tuple[bool, str]:
