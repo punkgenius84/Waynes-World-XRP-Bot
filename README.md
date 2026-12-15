@@ -136,9 +136,8 @@ starting point. If a ping fails to post, it tries again on the next run.
 
 - `DISCORD_PING_USER_ID` (GitHub Actions secret): the numeric Discord user ID to mention. Without it the message still
   posts, just with no @mention.
-- `DISCORD_WEBHOOK_ATE_PING` (optional) sends the ping to a different channel. Default: the XRP report's webhook. The
-  code reads it, but `xrp-empire-scheduled.yml` doesn't pass it in yet, so it also has to be added to that workflow's
-  `env:` block before it takes effect.
+- `DISCORD_WEBHOOK_ATE_PING` (optional GitHub Actions secret) sends the ping to a different channel: set it to that
+  channel's webhook URL. Without it the ping goes to the XRP report's channel.
 - config.json: `"ate_ping_enabled"` (default true) and `"ate_ping_size_change"` (default 0.10 = 10 points).
 
 ### Spec and backtest sheet
