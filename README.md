@@ -88,6 +88,16 @@ starting point. If a ping fails to post, it tries again on the next run.
 - Optional `DISCORD_WEBHOOK_ATE_PING` sends the ping to a different channel. Default: the XRP report's webhook.
 - config.json: `"ate_ping_enabled"` (default true) and `"ate_ping_size_change"` (default 0.10 = 10 points).
 
+### Spec and backtest sheet
+
+`ate_spec.py` holds the full, plain-language ATE m+v sheet: what it is for (daily candles, XRP spot, long or flat),
+how it decides, how it was tested, every backtest result (XRP spot and perp, the 12-coin clean test pooled and per
+coin, including the coins it lost on) and its limits. The numbers are copied from the research reports, not
+recomputed. A Markdown copy is in `docs/ATE_SPEC.md` (a test keeps it in sync).
+
+To post it to the XRP channel (6 messages, ready to pin), run **Post ATE spec sheet** from the Actions tab.
+It uses `DISCORD_WEBHOOK_XRP`, or `DISCORD_WEBHOOK_ATE_SPEC` if you want it in a different channel.
+
 ## Optional integrations and secrets
 
 `DISCORD_WEBHOOK_XRP` is used for the market report. Optional integrations: set `enable_news: true` and configure `DISCORD_WEBHOOK_NEWS` to enable news collection/posting; set `post_reports_to_x: true` and configure `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, and `X_ACCESS_SECRET` to enable X posting. Both integrations are disabled by default.
