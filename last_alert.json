@@ -552,7 +552,7 @@
         "timestamp_basis": "close",
         "close": 0.7848
       },
-      "last_checked_candle": "2026-12-15 01:00 UTC"
+      "last_checked_candle": "2026-12-15 03:00 UTC"
     },
     "15m": {
       "direction": "NEUTRAL",
@@ -563,21 +563,21 @@
         "timestamp_basis": "close",
         "close": 0.7477
       },
-      "last_checked_candle": "2026-12-15 01:00 UTC"
+      "last_checked_candle": "2026-12-15 03:00 UTC"
     },
     "5m": {
-      "direction": "BULLISH",
+      "direction": "NEUTRAL",
       "last_bias_shift": {
-        "from": "BEARISH",
-        "to": "BULLISH",
-        "at": "2026-12-15 01:00 UTC",
+        "from": "BULLISH",
+        "to": "NEUTRAL",
+        "at": "2026-12-15 03:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7477
+        "close": 0.7482
       },
-      "last_checked_candle": "2026-12-15 01:00 UTC"
+      "last_checked_candle": "2026-12-15 03:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-15T01:00:57+00:00",
+  "last_full_report_utc": "2026-12-15T03:00:57+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
@@ -612,7 +612,10 @@
         "at": "2026-12-14T01:30:38.691887+00:00",
         "direction": "SHORT",
         "price": 0.7851,
-        "reason": "daily downtrend + 1H RSI 67 bounce (sell the bounce)"
+        "reason": "daily downtrend + 1H RSI 67 bounce (sell the bounce)",
+        "exit_price": 0.7484,
+        "result": 4.675,
+        "win": true
       },
       {
         "at": "2026-12-15T01:00:54.265777+00:00",
