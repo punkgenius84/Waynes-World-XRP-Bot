@@ -123,7 +123,7 @@ def sheet() -> List[Dict]:
             "title": "🧊 12-coin clean test (spot)",
             "description": (
                 "12 coins that were never looked at while the indicator was designed, tested once after it was "
-                "frozen. Equal weight across ADA, LINK, LTC, DOGE, BNB, TRX, ATOM, XLM, BCH, ETC, DOT and AVAX, "
+                "frozen. \"Best standard\" means the standard indicator with the best Sharpe on that coin. Equal weight across ADA, LINK, LTC, DOGE, BNB, TRX, ATOM, XLM, BCH, ETC, DOT and AVAX, "
                 "Jan 2022 (later for newer coins) to Dec 13 2026."
             ),
             "fields": [
@@ -135,8 +135,8 @@ def sheet() -> List[Dict]:
                 ("Each coin, spot (1/2)", "\n".join(_coin_line(r) for r in HOLDOUT_SPOT[:6])),
                 ("Each coin, spot (2/2)", "\n".join(_coin_line(r) for r in HOLDOUT_SPOT[6:])),
                 ("Where it lost",
-                 "**LTC -30.0%** and **ATOM -25.3%** lost money, and ETC was flat (+0.7%). On 6 coins a standard "
-                 "indicator made more (LINK, LTC, DOGE, BNB, TRX, ETC), and holding TRX beat everything. "
+                 "**LTC -30.0%** and **ATOM -25.3%** lost money, and ETC was flat (+0.7%). On 6 coins the best standard "
+                 "indicator (by Sharpe) made more money (LINK, LTC, DOGE, BNB, TRX, ETC), and holding TRX beat everything. "
                  "Its edge is steadier results with smaller drops across many coins, not winning every coin. "
                  "Single coins rarely reach the 90% luck bar on their own; the pooled test is the real check."),
                 ("Without the add-ons",
