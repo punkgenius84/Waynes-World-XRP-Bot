@@ -1,6 +1,14 @@
 # XRP Market Report Bot
 
-Automated XRP market analysis and Discord reporting, including multi-timeframe structure, key levels, invalidation status, volume context, and chart output. News collection and X posting remain available as optional integrations and are disabled by default.
+Automated XRP market analysis and Discord reporting, including multi-timeframe structure, key levels, invalidation status, volume context, chart output, a backtested scalper signal, week-end and month-end outlooks, betting-market odds, and the **ATE daily signal** for XRP spot. News collection and X posting remain available as optional integrations and are disabled by default.
+
+**Coins:** the bot currently reports **XRP only** (`coins_to_process` in `combined_xrp_intel_report.py`). The other coins listed under `"coins"` in `config.json` (BTC, ETH, ADA, SOL, HBAR, ZEC) and their old `history/` files are not processed right now.
+
+**Each report is two Discord messages:**
+1. **XRP Market Report:** structure, key levels, scores, volume, scalper signal, 7-day trend, and the chart.
+2. **XRP Outlook & Odds:** the ATE daily signal first, then the week-end and month-end outlooks and the betting-market comparison.
+
+On days the ATE signal flips, a third short message (the flip ping) is posted.
 
 ## How it runs
 
@@ -73,9 +81,51 @@ time, and re-tunes itself on past data at set intervals. The field shows the spo
   checked by the tests). `ate_signal.py` fetches daily candles from Coinbase (CryptoCompare as backup) and keeps
   finished UTC days only.
 - `tests/test_ate_signal.py` checks the bot's positions match the research walk-forward on 799 days of real data.
-- Only XRP gets it. Other coins' reports are unchanged. To list other coins, set `"ate_signal_coins"` in config.json.
+- XRP only. `"ate_signal_coins"` in config.json (default `["XRP"]`) controls which reported coins show it, but the bot
+  reports XRP only right now, and ATE has only been validated as an XRP spot signal.
 - The signal changes once a day, after the UTC daily close. If daily candles can't be fetched, the field says so and the
   report still posts. Backtested, not live-proven; spot only; not financial advice. The bot never places trades.
+
+### How ATE was tested
+
+Every result below is a walk-forward test: the indicator picks its settings on the past 2 years only, then trades the next
+90 days it has never seen, rolled forward from January 2022 to December 13 2026. Costs are 0.10% fee plus 0.05% slippage
+on every buy and sell. Long or flat, spot only. The design was frozen (code hashes saved) on December 14 2026, before any
+of the clean coin sets below were opened. "Luck test" means the share of 2,000 reshuffled runs in which ATE still came
+out ahead; 90% is the bar.
+
+$1,000 at the start of the test:
+
+| Test | ATE | Worst drop | Best standard indicator | Holding |
+|---|---|---|---|---|
+| XRP | $3,744 (+274%) | -18% | MACD $2,376 | $955, worst drop -79% |
+| 12 clean coins, set 1 (ADA to AVAX), pooled | $1,485 (+48%) | -24% | Donchian $1,010 | $400, worst drop -79% |
+| 12 clean coins, set 2 (NEAR to MANA), pooled | $2,267 (+127%) | -21% | Supertrend $1,856 | $90, worst drop -91% |
+| 12 clean coins, set 3 (INJ to ENJ), pooled | $2,063 (+106%) | -25% | RSI $1,615 | $136, worst drop -87% |
+
+- **Luck test:** ATE passed on XRP (98%) and on set 1. On set 2 it beat every standard indicator (94% vs RSI, 96% vs
+  Supertrend, 100% vs MACD). On set 3 it beat MACD (97%) and holding (99%) but only 75% vs RSI, short of the bar.
+- **Coin by coin (sets 2 and 3):** ATE made money on 21 of the 24 coins, with worst drops from -20% to -49%. It made more
+  than MACD on 23 of 24 and more than RSI on 17 of 24. On any single coin some standard indicator often did better, but no
+  single one did it across the board.
+- **Set 1 coin list:** ADA, LINK, LTC, DOGE, BNB, TRX, ATOM, XLM, BCH, ETC, DOT, AVAX. **Set 2:** NEAR, FIL, UNI, AAVE,
+  ALGO, VET, HBAR, ICP, XTZ, THETA, SAND, MANA. **Set 3:** INJ, RUNE, GRT, CRV, SNX, COMP, EGLD, KSM, ZEC, NEO, CHZ, ENJ.
+
+### ATE's limits
+
+- **No live track record yet.** Every number above is a backtest. The live signal started on December 14 2026.
+  Past results do not predict future results.
+- **It lags holding in big rallies.** It sizes down when XRP gets wild and waits for its trend signals to agree, so it
+  gets in late and small. Nov 4 2024 to Jan 16 2025: ATE +116%, holding XRP +545%. July 12 to 20 2023 (court ruling
+  pump, a one-day jump): ATE 0%, holding +69%.
+- **Most trades lose.** About 1 trade in 3 wins on XRP (34%) and about 1 in 4 on the clean coins (26%).
+  Small losses are cut fast and a few big trends pay for them. Expect long flat stretches and runs of small losses.
+- **The test years were mostly falling markets** for altcoins, which suits a long-or-flat indicator. Its edge in a long
+  sideways or steady bull market is less proven.
+- **Spot only.** A perp (futures) version failed the clean coin test and is not used.
+- **Tried and not added (Dec 2026 research):** pairing ATE with the bot's daily bounce sell made it worse, and a "bull
+  booster" that went full size in bull markets caught more of the rallies but ended with the same money and a deeper
+  worst drop (-40% vs -25%) on set 3. ATE stays on its own.
 
 ### Flip ping
 
@@ -86,7 +136,9 @@ starting point. If a ping fails to post, it tries again on the next run.
 
 - `DISCORD_PING_USER_ID` (GitHub Actions secret): the numeric Discord user ID to mention. Without it the message still
   posts, just with no @mention.
-- Optional `DISCORD_WEBHOOK_ATE_PING` sends the ping to a different channel. Default: the XRP report's webhook.
+- `DISCORD_WEBHOOK_ATE_PING` (optional) sends the ping to a different channel. Default: the XRP report's webhook. The
+  code reads it, but `xrp-empire-scheduled.yml` doesn't pass it in yet, so it also has to be added to that workflow's
+  `env:` block before it takes effect.
 - config.json: `"ate_ping_enabled"` (default true) and `"ate_ping_size_change"` (default 0.10 = 10 points).
 
 ### Spec and backtest sheet
