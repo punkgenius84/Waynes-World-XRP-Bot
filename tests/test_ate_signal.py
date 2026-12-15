@@ -152,13 +152,16 @@ if __name__ == "__main__":
 class ReportWiringTests(unittest.TestCase):
     """The XRP report's second message carries the ATE field first; other coins don't get it."""
 
-    def _run(self, coin):
+    def _run(self, coin, sig=None, st=None, env=None):
         import combined_xrp_intel_report as r
         sent = []
+        hooks = []
 
         class FakeHook:
-            def __init__(self, url, rate_limit_retry=True):
+            def __init__(self, url, rate_limit_retry=True, **kw):
                 self.embeds = []
+                self.kw = kw
+                hooks.append(self)
 
             def add_embed(self, e):
                 self.embeds.append(e)
@@ -176,14 +179,19 @@ class ReportWiringTests(unittest.TestCase):
         agg = {"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"}
         df_4h, df_d = hourly.resample("4h").agg(agg), hourly.resample("1D").agg(agg)
         field = ("🧠 ATE Daily Signal (XRP spot)", "**FLAT** test • not financial advice")
-        with mock.patch.dict(os.environ, {f"DISCORD_WEBHOOK_{coin}": "https://example.invalid/hook"}), \
+        envs = {f"DISCORD_WEBHOOK_{coin}": "https://example.invalid/hook", "DISCORD_PING_USER_ID": ""}
+        envs.update(env or {})
+        st = {} if st is None else st
+        with mock.patch.dict(os.environ, envs), \
+                mock.patch.object(r, "state", st), \
                 mock.patch.object(r, "DiscordWebhook", FakeHook), \
                 mock.patch.object(r, "fetch_histominute", return_value=None), \
                 mock.patch.object(r, "resolve_spot_price", return_value=(float(c.iloc[-1]), "test")), \
                 mock.patch.object(r, "build_discord_chart_images", return_value=[]), \
                 mock.patch.object(r, "outlook_fields", return_value=[("📅 Week-End Outlook", "x")]), \
-                mock.patch.object(r.ate_signal, "build_field", return_value=field) as bf:
+                mock.patch.object(r.ate_signal, "build_report", return_value=(*field, sig)) as bf:
             r.send_report(coin, hourly, df_4h, df_d)
+        self.hooks, self.state = hooks, st
         return sent, bf
 
     def test_xrp_gets_the_field_first_in_the_outlook_post(self):
@@ -198,3 +206,88 @@ class ReportWiringTests(unittest.TestCase):
         for msg in sent:
             for e in msg:
                 self.assertNotIn("ATE", " ".join(f["name"] for f in e.fields))
+
+
+def _ping_sig(date="2026-12-14", size=0.52, **kw):
+    base = {"date": date, "size": size, "since": date, "setting": {}, "votes_up": 9, "votes_n": 12,
+            "btc_up": True, "btc": 110.0, "btc_sma200": 100.0, "vol": 0.9, "target": 0.6, "full_size": True}
+    base.update(kw)
+    return base
+
+
+class FlipPingTests(unittest.TestCase):
+    def test_flip_events(self):
+        prev = {"date": "2026-12-13", "size": 0.0}
+        self.assertEqual(A.flip_event(prev, _ping_sig(size=0.52)), "long")
+        self.assertEqual(A.flip_event({"date": "2026-12-13", "size": 0.5}, _ping_sig(size=0.0)), "flat")
+        self.assertEqual(A.flip_event({"date": "2026-12-13", "size": 0.5}, _ping_sig(size=0.61)), "resize")
+        self.assertEqual(A.flip_event({"date": "2026-12-13", "size": 0.5}, _ping_sig(size=0.60)), "resize")
+        self.assertIsNone(A.flip_event({"date": "2026-12-13", "size": 0.5}, _ping_sig(size=0.55)))
+        self.assertIsNone(A.flip_event(prev, _ping_sig(size=0.0)))
+
+    def test_same_day_never_pings_twice(self):
+        st = {A.PING_STATE_KEY: {"date": "2026-12-13", "size": 0.0}}
+        plan = A.plan_ping(st, _ping_sig(size=0.52))
+        self.assertIn("LONG 52%", plan["content"])
+        st[A.PING_STATE_KEY] = plan["record"]
+        self.assertIsNone(A.plan_ping(st, _ping_sig(size=0.52)))      # 2 hours later, same close
+        self.assertIsNone(A.plan_ping(st, _ping_sig(date="2026-12-12", size=0.0)))  # older data
+
+    def test_first_run_only_records_a_baseline(self):
+        plan = A.plan_ping({}, _ping_sig(size=0.52))
+        self.assertIsNone(plan["content"])
+        self.assertEqual(plan["record"], {"date": "2026-12-14", "size": 0.52})
+
+    def test_quiet_day_moves_the_baseline(self):
+        plan = A.plan_ping({A.PING_STATE_KEY: {"date": "2026-12-13", "size": 0.5}}, _ping_sig(size=0.55))
+        self.assertIsNone(plan["content"])
+        self.assertEqual(plan["record"]["date"], "2026-12-14")
+
+    def test_user_id_parsing(self):
+        self.assertEqual(A.ping_user_id(" 123456789012345678 "), "123456789012345678")
+        self.assertEqual(A.ping_user_id("<@123456789012345678>"), "123456789012345678")
+        self.assertIsNone(A.ping_user_id("@wayne"))
+        self.assertIsNone(A.ping_user_id(""))
+
+    def test_text_mentions_only_when_id_given(self):
+        prev = {"date": "2026-12-13", "size": 0.5}
+        t = A.ping_text("flat", _ping_sig(size=0.0, btc_up=False), prev, "123456789012345678")
+        self.assertTrue(t.startswith("<@123456789012345678> "))
+        self.assertIn("went FLAT", t)
+        self.assertIn("not financial advice", t)
+        self.assertNotIn("<@", A.ping_text("flat", _ping_sig(size=0.0), prev))
+
+
+class FlipPingWiringTests(ReportWiringTests):
+    UID = "123456789012345678"
+
+    def test_xrp_flip_sends_a_separate_mention_post(self):
+        st = {A.PING_STATE_KEY: {"date": "2026-12-13", "size": 0.0}}
+        self._run("XRP", sig=_ping_sig(size=0.52), st=st, env={"DISCORD_PING_USER_ID": self.UID})
+        pings = [h for h in self.hooks if h.kw.get("content")]
+        self.assertEqual(len(pings), 1)
+        self.assertTrue(pings[0].kw["content"].startswith(f"<@{self.UID}>"))
+        self.assertEqual(pings[0].kw["allowed_mentions"], {"parse": [], "users": [self.UID]})
+        self.assertEqual(self.state[A.PING_STATE_KEY], {"date": "2026-12-14", "size": 0.52})
+
+    def test_no_flip_no_ping(self):
+        st = {A.PING_STATE_KEY: {"date": "2026-12-13", "size": 0.0}}
+        self._run("XRP", sig=_ping_sig(size=0.0), st=st, env={"DISCORD_PING_USER_ID": self.UID})
+        self.assertFalse([h for h in self.hooks if h.kw.get("content")])
+        self.assertEqual(self.state[A.PING_STATE_KEY]["date"], "2026-12-14")
+
+    def test_failed_ping_keeps_the_old_baseline(self):
+        import combined_xrp_intel_report as r
+        st = {A.PING_STATE_KEY: {"date": "2026-12-13", "size": 0.0}}
+
+        class FailHook:
+            def __init__(self, url, **kw):
+                self.kw = kw
+
+            def execute(self):
+                return mock.Mock(status_code=500)
+
+        with mock.patch.dict(os.environ, {"DISCORD_PING_USER_ID": self.UID}), \
+                mock.patch.object(r, "state", st), mock.patch.object(r, "DiscordWebhook", FailHook):
+            self.assertFalse(r.send_ate_ping("XRP", "https://example.invalid/hook", _ping_sig(size=0.52)))
+        self.assertEqual(st[A.PING_STATE_KEY], {"date": "2026-12-13", "size": 0.0})

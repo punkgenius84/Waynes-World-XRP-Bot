@@ -10,6 +10,7 @@ Setting choice (same as the test): the walk-forward re-picked its setting every 
 """
 from __future__ import annotations
 
+import re
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Optional
@@ -201,17 +202,89 @@ def format_field(sig: Optional[Dict[str, Any]], source: str = "") -> tuple[str, 
                   f"Close of {sig['date']} UTC{src}\n{NFA}")[:1024]
 
 
-def build_field(api_key: str = "") -> tuple[str, str]:
-    """Fetch, compute and word the field. Never raises: the report must go out regardless."""
+def build_report(api_key: str = "") -> tuple[str, str, Optional[Dict[str, Any]]]:
+    """Fetch, compute and word the field, and hand back the signal too (None if unavailable).
+    Never raises: the report must go out regardless."""
     try:
         xrp, src = fetch_daily("XRP", api_key)
         btc, _ = fetch_daily("BTC", api_key)
         if xrp is None or btc is None:
-            return format_field(None)
+            return (*format_field(None), None)
         sig = compute_signal(xrp, btc)
         if sig:
             print(f"✓ ATE: XRP spot {sig['size']:.0%} as of {sig['date']} ({src})")
-        return format_field(sig, src)
+        return (*format_field(sig, src), sig)
     except Exception as exc:  # noqa: BLE001
         print(f"⚠️  ATE signal skipped → {exc}")
-        return format_field(None)
+        return (*format_field(None), None)
+
+
+def build_field(api_key: str = "") -> tuple[str, str]:
+    name, text, _ = build_report(api_key)
+    return name, text
+
+
+# ---------- Flip ping ----------
+# A separate Discord message that @mentions one person, only on the day the signal flips
+# flat -> long, long -> flat, or changes size by at least `size_step` (0.10 = 10 points,
+# the same default as the TradingView alert). State lives in last_alert.json under "ate_ping".
+
+PING_STATE_KEY = "ate_ping"
+_USER_ID = re.compile(r"^\d{15,22}$")
+
+
+def ping_user_id(raw: Optional[str]) -> Optional[str]:
+    """A Discord user ID is 15-22 digits. Anything else (a username, blank) gives None."""
+    raw = (raw or "").strip().strip("<@!>")
+    return raw if _USER_ID.match(raw) else None
+
+
+def flip_event(prev: Optional[Dict[str, Any]], sig: Optional[Dict[str, Any]],
+               size_step: float = 0.10) -> Optional[str]:
+    """'long', 'flat', 'resize' or None, comparing today's close with the last recorded close."""
+    if not sig or not isinstance(prev, dict) or "date" not in prev or "size" not in prev:
+        return None
+    if str(sig["date"]) <= str(prev["date"]):   # same day (reports run every 2 hours) or older data
+        return None
+    was, now = float(prev["size"]), float(sig["size"])
+    if was <= 0 < now:
+        return "long"
+    if was > 0 >= now:
+        return "flat"
+    if was > 0 and now > 0 and abs(now - was) >= size_step - 1e-9:
+        return "resize"
+    return None
+
+
+def ping_record(sig: Dict[str, Any]) -> Dict[str, Any]:
+    return {"date": str(sig["date"]), "size": round(float(sig["size"]), 6)}
+
+
+def ping_text(kind: str, sig: Dict[str, Any], prev: Dict[str, Any], user_id: Optional[str] = None) -> str:
+    day = datetime.fromisoformat(sig["date"]).strftime("%b %d").replace(" 0", " ")
+    was = float(prev["size"])
+    head = {
+        "long":   f"🟢 **ATE flip: XRP spot went LONG {sig['size']:.0%}** (was flat)",
+        "flat":   f"🔴 **ATE flip: XRP spot went FLAT** (was long {was:.0%})",
+        "resize": f"🟡 **ATE size change: XRP spot now LONG {sig['size']:.0%}** (was {was:.0%})",
+    }[kind]
+    mention = f"<@{user_id}> " if user_id else ""
+    return f"{mention}{head} on the {day} UTC daily close.\n{reason(sig)}\n{NFA}"[:2000]
+
+
+def plan_ping(state: Dict[str, Any], sig: Optional[Dict[str, Any]], size_step: float = 0.10,
+              user_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """Decide what to do this run. Returns None when nothing changes, else
+    {"record": new state, "content": message or None, "user_id": ...}.
+    The caller saves "record" only after a ping (if any) went out, so a failed post retries next run.
+    The first run ever only records a baseline, so turning this on never pings by itself."""
+    if not sig:
+        return None
+    prev = state.get(PING_STATE_KEY) if isinstance(state, dict) else None
+    if not isinstance(prev, dict) or "date" not in prev or "size" not in prev:
+        return {"record": ping_record(sig), "content": None, "user_id": user_id}
+    if str(sig["date"]) <= str(prev["date"]):
+        return None
+    kind = flip_event(prev, sig, size_step)
+    content = ping_text(kind, sig, prev, user_id) if kind else None
+    return {"record": ping_record(sig), "content": content, "user_id": user_id, "kind": kind}

@@ -76,6 +76,18 @@ The XRP report's second message ("XRP Outlook & Odds") opens with the **ATE Dail
 - The signal changes once a day, after the UTC daily close. If daily candles can't be fetched, the field says so and the
   report still posts. Backtested, not live-proven; spot only; not financial advice. The bot never places trades.
 
+### Flip ping
+
+On the day the ATE signal flips (flat to long, long to flat) or its size moves by 10 points or more, the bot posts a
+separate short message in the XRP channel that @mentions one person. Quiet days get no ping, and each flip pings once
+(the last daily close it checked is kept in `last_alert.json` under `"ate_ping"`). The very first run only records a
+starting point. If a ping fails to post, it tries again on the next run.
+
+- `DISCORD_PING_USER_ID` (GitHub Actions secret): the numeric Discord user ID to mention. Without it the message still
+  posts, just with no @mention.
+- Optional `DISCORD_WEBHOOK_ATE_PING` sends the ping to a different channel. Default: the XRP report's webhook.
+- config.json: `"ate_ping_enabled"` (default true) and `"ate_ping_size_change"` (default 0.10 = 10 points).
+
 ## Optional integrations and secrets
 
 `DISCORD_WEBHOOK_XRP` is used for the market report. Optional integrations: set `enable_news: true` and configure `DISCORD_WEBHOOK_NEWS` to enable news collection/posting; set `post_reports_to_x: true` and configure `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`, and `X_ACCESS_SECRET` to enable X posting. Both integrations are disabled by default.
