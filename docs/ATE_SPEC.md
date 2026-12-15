@@ -4,6 +4,12 @@ _Generated from `ate_spec.py`. Numbers come from the xrp-indicator research repo
 
 ## 🔥 Why ATE m+v stands out
 
+🍽️ **The market bled. ATE ate.**
+🐻 **While the bears feasted on everyone else, ATE ate.**
+🧠 **Adaptive. Trend. Ensemble. It ATE while the market starved.**
+🎯 **Hungry for trends, full on protection.**
+🦈 **Others got eaten. ATE ate.**
+
 💰 **It made money while the market bled.** On 12 coins it had never seen, it finished **+48%** while just holding them lost **-60%**. $1,000 spread across them grew to about **$1,480**; holding shrank it to about $400.
 
 🥊 **It beat MACD on every single coin.** More money than MACD on **12 of 12** coins, and more than Donchian on 9 of 12.

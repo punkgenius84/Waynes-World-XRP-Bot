@@ -51,6 +51,11 @@ def sheet() -> List[Dict]:
         {
             "title": "🔥 Why ATE m+v stands out",
             "description": (
+                "🍽️ **The market bled. ATE ate.**\n"
+                "🐻 **While the bears feasted on everyone else, ATE ate.**\n"
+                "🧠 **Adaptive. Trend. Ensemble. It ATE while the market starved.**\n"
+                "🎯 **Hungry for trends, full on protection.**\n"
+                "🦈 **Others got eaten. ATE ate.**\n\n"
                 "💰 **It made money while the market bled.** On 12 coins it had never seen, it finished **+48%** "
                 "while just holding them lost **-60%**. $1,000 spread across them grew to about **$1,480**; "
                 "holding shrank it to about $400.\n\n"
