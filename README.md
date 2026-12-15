@@ -63,14 +63,15 @@ Dollar volume is from the feed that supplied the candles, normally **Coinbase on
 
 ## ATE daily signal (XRP spot)
 
-The XRP report's second message ("XRP Outlook & Odds") opens with the **ATE Daily Signal**: the frozen
-"ATE market+vol" indicator from the xrp-indicator research project. It shows the spot position (long with a size from
-0 to 100%, or flat), how long it has held that, whether the BTC 200-day filter allows longs, and a one-line reason.
+The XRP report's second message ("XRP Outlook & Odds") opens with the **ATE Daily Signal**: the frozen ATE m+v indicator
+from the xrp-indicator research project. It is a daily trend-following indicator for XRP spot: it blends several trend
+signals into one vote, only buys when the wider crypto market is in good shape, sizes each position to the risk at the
+time, and re-tunes itself on past data at set intervals. The field shows the spot position (long with a size from 0 to
+100%, or flat), how long it has held that, and a one-line reason.
 
 - Code: `ate_indicator/` is a byte-for-byte copy of the frozen research code (hashes in `ate_indicator/FROZEN_SHA256.txt`,
-  checked by the tests). `ate_signal.py` fetches about 1,500 daily candles for XRP and BTC (Coinbase, CryptoCompare as
-  backup), keeps finished UTC days only, and picks the setting the way the walk-forward test did (re-picked every 90
-  days from 2022-01-05 on the previous 730 days).
+  checked by the tests). `ate_signal.py` fetches daily candles from Coinbase (CryptoCompare as backup) and keeps
+  finished UTC days only.
 - `tests/test_ate_signal.py` checks the bot's positions match the research walk-forward on 799 days of real data.
 - Only XRP gets it. Other coins' reports are unchanged. To list other coins, set `"ate_signal_coins"` in config.json.
 - The signal changes once a day, after the UTC daily close. If daily candles can't be fetched, the field says so and the
