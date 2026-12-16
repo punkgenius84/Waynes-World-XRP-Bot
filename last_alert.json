@@ -552,32 +552,32 @@
         "timestamp_basis": "close",
         "close": 0.7376
       },
-      "last_checked_candle": "2026-12-16 01:00 UTC"
+      "last_checked_candle": "2026-12-16 03:00 UTC"
     },
     "15m": {
-      "direction": "BEARISH",
+      "direction": "NEUTRAL",
       "last_bias_shift": {
-        "from": "NEUTRAL",
-        "to": "BEARISH",
-        "at": "2026-12-16 01:00 UTC",
+        "from": "BEARISH",
+        "to": "NEUTRAL",
+        "at": "2026-12-16 03:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7373
+        "close": 0.7449
       },
-      "last_checked_candle": "2026-12-16 01:00 UTC"
+      "last_checked_candle": "2026-12-16 03:00 UTC"
     },
     "5m": {
-      "direction": "BEARISH",
+      "direction": "BULLISH",
       "last_bias_shift": {
-        "from": "NEUTRAL",
-        "to": "BEARISH",
-        "at": "2026-12-15 23:00 UTC",
+        "from": "BEARISH",
+        "to": "BULLISH",
+        "at": "2026-12-16 03:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.752
+        "close": 0.7445
       },
-      "last_checked_candle": "2026-12-16 01:00 UTC"
+      "last_checked_candle": "2026-12-16 03:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-16T01:01:05+00:00",
+  "last_full_report_utc": "2026-12-16T03:00:58+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
