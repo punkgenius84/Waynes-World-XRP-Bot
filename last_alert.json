@@ -507,7 +507,7 @@
       "active_boundary": 1.6581,
       "last_invalidation": null,
       "last_structure_change": null,
-      "last_checked_candle": "2026-12-18 04:00 UTC",
+      "last_checked_candle": "2026-12-18 08:00 UTC",
       "active_range_low": 0.65,
       "active_range_high": 1.6581,
       "last_range_break": {
@@ -531,7 +531,7 @@
         "close": 0.9367,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2026-12-18 04:00 UTC",
+      "last_checked_candle": "2026-12-18 08:00 UTC",
       "active_range_low": 0.7595,
       "active_range_high": 0.8341,
       "last_range_break": {
@@ -544,40 +544,40 @@
       }
     },
     "1H": {
+      "direction": "BEARISH",
+      "last_bias_shift": {
+        "from": "NEUTRAL",
+        "to": "BEARISH",
+        "at": "2026-12-18 09:00 UTC",
+        "timestamp_basis": "close",
+        "close": 0.7577
+      },
+      "last_checked_candle": "2026-12-18 09:00 UTC"
+    },
+    "15m": {
+      "direction": "BEARISH",
+      "last_bias_shift": {
+        "from": "NEUTRAL",
+        "to": "BEARISH",
+        "at": "2026-12-18 09:00 UTC",
+        "timestamp_basis": "close",
+        "close": 0.7582
+      },
+      "last_checked_candle": "2026-12-18 09:00 UTC"
+    },
+    "5m": {
       "direction": "NEUTRAL",
       "last_bias_shift": {
         "from": "BULLISH",
         "to": "NEUTRAL",
-        "at": "2026-12-17 23:00 UTC",
+        "at": "2026-12-18 09:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7764
+        "close": 0.7583
       },
-      "last_checked_candle": "2026-12-18 07:00 UTC"
-    },
-    "15m": {
-      "direction": "NEUTRAL",
-      "last_bias_shift": {
-        "from": "BEARISH",
-        "to": "NEUTRAL",
-        "at": "2026-12-18 07:00 UTC",
-        "timestamp_basis": "close",
-        "close": 0.7625
-      },
-      "last_checked_candle": "2026-12-18 07:00 UTC"
-    },
-    "5m": {
-      "direction": "BULLISH",
-      "last_bias_shift": {
-        "from": "BEARISH",
-        "to": "BULLISH",
-        "at": "2026-12-18 07:00 UTC",
-        "timestamp_basis": "close",
-        "close": 0.7626
-      },
-      "last_checked_candle": "2026-12-18 07:00 UTC"
+      "last_checked_candle": "2026-12-18 09:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-18T07:01:04+00:00",
+  "last_full_report_utc": "2026-12-18T09:01:00+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
