@@ -163,15 +163,22 @@ def compute_signal(xrp: pd.DataFrame, btc: pd.DataFrame) -> Optional[Dict[str, A
     votes = [S.s_donchian(xrp, **q) for q in S.STRATEGIES["Donchian"][1]] + \
             [S.s_macd(xrp, **q) for q in S.STRATEGIES["MACD"][1]]       # the same votes the ensemble counts
     votes_up = sum(int(v.iloc[-1] > 0) for v in votes)
+    votes_down = sum(int(v.iloc[-1] < 0) for v in votes)
+    xrp_sma200 = float(ind.sma(xrp["close"], 200).iloc[-1])
     b = R4._btc_close(xrp.index)
     b_sma = ind.sma(b, 200)
     btc_up = bool(b.iloc[-1] > b_sma.iloc[-1])
+    # The next daily close X turns the filter on when X > (sum of the last 199 closes + X) / 200,
+    # that is when X > the average of the last 199 closes.
+    btc_trigger = float(b.iloc[-199:].mean())
     vol = float(xrp["close"].pct_change().rolling(30).std().iloc[-1] * np.sqrt(365))
     return {
         "date": as_of.date().isoformat(), "size": size, "since": since.date().isoformat(),
         "setting": p, "votes_up": votes_up, "votes_n": len(votes), "btc_up": btc_up, "btc": float(b.iloc[-1]),
         "btc_sma200": float(b_sma.iloc[-1]), "vol": vol, "target": float(p["target"]),
-        "full_size": bool(p["full_size"]),
+        "full_size": bool(p["full_size"]), "votes_down": votes_down,
+        "down_counts": bool(xrp["close"].iloc[-1] < xrp_sma200), "xrp_sma200": xrp_sma200,
+        "btc_trigger": btc_trigger,
     }
 
 
@@ -188,6 +195,35 @@ def reason(sig: Dict[str, Any]) -> str:
     return f"Long: {votes}, BTC above its 200-day average, {size_txt}."
 
 
+def _price(x: float) -> str:
+    return f"{x:,.0f}" if x >= 1000 else f"{x:,.2f}" if x >= 10 else f"{x:.4f}"
+
+
+def trigger_line(sig: Dict[str, Any]) -> str:
+    """What it would take to fire: the BTC close the filter needs, and the XRP votes the setting needs.
+    Empty for an older signal dict that lacks the vote and trigger details."""
+    if "votes_down" not in sig or "btc_trigger" not in sig:
+        return ""
+    n, up, down = int(sig["votes_n"]), int(sig["votes_up"]), int(sig["votes_down"])
+    counted = down if sig.get("down_counts") else 0
+    net = up - counted
+    if sig["btc_up"]:
+        btc = f"BTC filter on (BTC {_price(sig['btc'])} vs its 200-day avg {_price(sig['btc_sma200'])})"
+    else:
+        btc = (f"BTC {_price(sig['btc'])} needs a daily close above {_price(sig['btc_trigger'])} "
+               f"to turn the filter on")
+    if sig.get("down_counts"):
+        downs = (f"down votes count, since XRP is under its 200-day avg of "
+                 f"{_price(float(sig.get('xrp_sma200', 0.0)))}")
+    else:
+        downs = "down votes don't count, since XRP is above its 200-day avg"
+    if sig["full_size"]:
+        need = f"fires at up minus down of {n // 2 + 1} or more (full-size setting), now {net:+d}"
+    else:
+        need = f"fires when up minus down is above 0 (partial-size setting), now {net:+d}"
+    return (f"Trigger check: {btc} • XRP votes {up} up, {down} down of {n}; {downs} • {need}")
+
+
 def format_field(sig: Optional[Dict[str, Any]], source: str = "") -> tuple[str, str]:
     name = "🧠 ATE Daily Signal (XRP spot)"
     if sig is None:
@@ -198,7 +234,9 @@ def format_field(sig: Optional[Dict[str, Any]], source: str = "") -> tuple[str, 
     filt = (f"BTC 200-day filter: {'ON (longs allowed)' if sig['btc_up'] else 'OFF (longs blocked)'} — "
             f"BTC {gap:+.1%} vs its 200-day avg")
     src = f" • {source} daily closes" if source else ""
-    return name, (f"{state} since {since}\n{filt}\n{reason(sig)}\n"
+    trig = trigger_line(sig)
+    trig = f"{trig}\n" if trig else ""
+    return name, (f"{state} since {since}\n{filt}\n{reason(sig)}\n{trig}"
                   f"Close of {sig['date']} UTC{src}\n{NFA}")[:1024]
 
 

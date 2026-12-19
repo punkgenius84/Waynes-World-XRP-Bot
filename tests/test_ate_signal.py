@@ -62,6 +62,18 @@ class SignalTests(unittest.TestCase):
         self.assertEqual(sig["size"], 0.0)
         self.assertIn("BTC is below its 200-day average", A.reason(sig))
 
+    def test_btc_trigger_is_the_close_that_lifts_btc_over_its_next_average(self):
+        day = self.expected.dropna().index[-1]
+        sig = A.compute_signal(self.xrp.loc[:day], self.btc.loc[:day])
+        b = self.btc["close"].loc[:day]
+        x = sig["btc_trigger"]
+        for close, above in ((x * 1.0001, True), (x * 0.9999, False)):
+            nxt = pd.concat([b, pd.Series([close], index=[b.index[-1] + pd.Timedelta(days=1)])])
+            self.assertEqual(bool(nxt.iloc[-1] > nxt.tail(200).mean()), above)
+        self.assertEqual(sig["votes_up"] + sig["votes_down"] <= sig["votes_n"], True)
+        xrp = self.xrp["close"].loc[:day]
+        self.assertEqual(sig["down_counts"], bool(xrp.iloc[-1] < xrp.tail(200).mean()))
+
     def test_short_history_gives_no_signal(self):
         self.assertIsNone(A.compute_signal(self.xrp.tail(500), self.btc.tail(500)))
 
@@ -89,6 +101,30 @@ class FormatTests(unittest.TestCase):
         _, text = A.format_field(self._sig(size=0.0, votes_up=5))
         self.assertIn("**FLAT**", text)
         self.assertIn("not enough XRP trend votes", text)
+
+    def test_trigger_line_names_btc_level_votes_and_threshold(self):
+        sig = self._sig(size=0.0, votes_up=6, votes_down=6, down_counts=True, xrp_sma200=1.1689,
+                        btc_up=False, btc=47601.21, btc_sma200=69761.5, btc_trigger=69650.0,
+                        target=0.4, full_size=True)
+        _, text = A.format_field(sig, "Coinbase")
+        self.assertIn("Trigger check: BTC 47,601 needs a daily close above 69,650", text)
+        self.assertIn("XRP votes 6 up, 6 down of 12", text)
+        self.assertIn("down votes count, since XRP is under its 200-day avg of 1.1689", text)
+        self.assertIn("fires at up minus down of 7 or more (full-size setting), now +0", text)
+        self.assertIn("not financial advice", text)
+        self.assertLessEqual(len(text), 1024)
+
+    def test_trigger_line_when_filter_on_and_partial_setting(self):
+        line = A.trigger_line(self._sig(votes_up=5, votes_down=3, down_counts=False, btc_trigger=99.0,
+                                        full_size=False))
+        self.assertIn("BTC filter on (BTC 110.00 vs its 200-day avg 100.00)", line)
+        self.assertIn("down votes don't count", line)
+        self.assertIn("fires when up minus down is above 0 (partial-size setting), now +5", line)
+
+    def test_old_signal_without_details_has_no_trigger_line(self):
+        self.assertEqual(A.trigger_line(self._sig()), "")
+        _, text = A.format_field(self._sig())
+        self.assertNotIn("Trigger check", text)
 
     def test_missing_data_still_says_not_financial_advice(self):
         _, text = A.format_field(None)
