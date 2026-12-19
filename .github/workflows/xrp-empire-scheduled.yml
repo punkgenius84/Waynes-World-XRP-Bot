@@ -82,6 +82,9 @@ jobs:
         run: python combined_xrp_intel_report.py
 
       - name: Commit state (rebase + retry, never force-push)
+        # Only runs from main save state. A run started on a PR branch would otherwise rebase the
+        # branch onto main and push it there, which would merge unreviewed code.
+        if: github.ref == 'refs/heads/main'
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
