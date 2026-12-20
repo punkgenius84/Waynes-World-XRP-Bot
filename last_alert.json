@@ -563,7 +563,7 @@
         "timestamp_basis": "close",
         "close": 0.7907
       },
-      "last_checked_candle": "2026-12-20 01:00 UTC"
+      "last_checked_candle": "2026-12-20 01:30 UTC"
     },
     "5m": {
       "direction": "BEARISH",
@@ -574,10 +574,10 @@
         "timestamp_basis": "close",
         "close": 0.7908
       },
-      "last_checked_candle": "2026-12-20 01:00 UTC"
+      "last_checked_candle": "2026-12-20 01:35 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-20T01:01:02+00:00",
+  "last_full_report_utc": "2026-12-20T01:39:12+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
