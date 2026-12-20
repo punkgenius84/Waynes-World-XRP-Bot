@@ -507,7 +507,7 @@
       "active_boundary": 1.6581,
       "last_invalidation": null,
       "last_structure_change": null,
-      "last_checked_candle": "2026-12-20 08:00 UTC",
+      "last_checked_candle": "2026-12-20 12:00 UTC",
       "active_range_low": 0.65,
       "active_range_high": 1.6581,
       "last_range_break": {
@@ -531,7 +531,7 @@
         "close": 0.9367,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2026-12-20 08:00 UTC",
+      "last_checked_candle": "2026-12-20 12:00 UTC",
       "active_range_low": 0.7143,
       "active_range_high": 0.8341,
       "last_range_break": {
@@ -544,40 +544,40 @@
       }
     },
     "1H": {
-      "direction": "BEARISH",
+      "direction": "NEUTRAL",
       "last_bias_shift": {
-        "from": "NEUTRAL",
-        "to": "BEARISH",
-        "at": "2026-12-20 05:00 UTC",
+        "from": "BEARISH",
+        "to": "NEUTRAL",
+        "at": "2026-12-20 13:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7813
+        "close": 0.7839
       },
-      "last_checked_candle": "2026-12-20 11:00 UTC"
+      "last_checked_candle": "2026-12-20 13:00 UTC"
     },
     "15m": {
-      "direction": "BEARISH",
+      "direction": "BULLISH",
       "last_bias_shift": {
-        "from": "NEUTRAL",
-        "to": "BEARISH",
-        "at": "2026-12-20 11:00 UTC",
+        "from": "BEARISH",
+        "to": "BULLISH",
+        "at": "2026-12-20 13:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7817
+        "close": 0.7838
       },
-      "last_checked_candle": "2026-12-20 11:00 UTC"
+      "last_checked_candle": "2026-12-20 13:00 UTC"
     },
     "5m": {
-      "direction": "BEARISH",
+      "direction": "BULLISH",
       "last_bias_shift": {
-        "from": "BULLISH",
-        "to": "BEARISH",
-        "at": "2026-12-20 11:00 UTC",
+        "from": "BEARISH",
+        "to": "BULLISH",
+        "at": "2026-12-20 13:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7815
+        "close": 0.7838
       },
-      "last_checked_candle": "2026-12-20 11:00 UTC"
+      "last_checked_candle": "2026-12-20 13:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-20T11:00:58+00:00",
+  "last_full_report_utc": "2026-12-20T13:01:00+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
@@ -589,6 +589,16 @@
         "p50": 0.7678509155092399,
         "p75": 0.8099476515279732,
         "p90": 0.8550635417931284
+      },
+      "2026-W52": {
+        "made_at": "2026-12-20T13:00:57.427274+00:00",
+        "target": "2026-12-28T00:00:00+00:00",
+        "price": 0.7842,
+        "p10": 0.6811465888741839,
+        "p25": 0.7244385824758516,
+        "p50": 0.7635520826948471,
+        "p75": 0.8034280204598346,
+        "p90": 0.8449583338762209
       }
     }
   },
