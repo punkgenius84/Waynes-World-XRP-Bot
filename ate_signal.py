@@ -23,7 +23,7 @@ from ate_indicator import backtest as BT
 from ate_indicator import indicators as ind
 from ate_indicator import round4 as R4
 from ate_indicator import strategies as S
-from ate_indicator.candidates import CANDIDATES
+from ate_indicator.candidates import CANDIDATES, adaptive_trend_ensemble
 
 DESIGN = "ATE market+vol"
 FOLD_ANCHOR = pd.Timestamp("2022-01-05", tz="UTC")
@@ -145,6 +145,62 @@ def positions(df: pd.DataFrame, btc_close: pd.Series) -> pd.Series:
     return out
 
 
+MAX_UP, MAX_DOWN = 2.0, 0.9     # search a next close from +200% to -90% of the last close
+
+
+def _with_next_close(xrp: pd.DataFrame, x: float) -> pd.DataFrame:
+    """XRP history plus one hypothetical next day that opens, trades and closes at x."""
+    d = xrp.copy()
+    d.loc[d.index[-1] + pd.Timedelta(days=1)] = [x, x, x, x, float(d["volume"].iloc[-1])]
+    return d
+
+
+def _xrp_side(xrp: pd.DataFrame, setting: dict, x: float) -> tuple[bool, float]:
+    """For a next close x: do the XRP votes pass the setting's threshold, and what size would the
+    frozen ATE take with the BTC filter on (votes x volatility sizing)."""
+    d = _with_next_close(xrp, x)
+    ens = float(adaptive_trend_ensemble(d, setting["full_size"]).iloc[-1])
+    size = max(0.0, ens) * float(R4.vol_scale(d, setting["target"]).iloc[-1])
+    return ens > 0, size
+
+
+def _first_close(xrp: pd.DataFrame, setting: dict, want: bool, up: bool) -> Optional[float]:
+    """Nearest next close (moving up or down from the last close) where the XRP side passes == want.
+    A 1% scan then a bisection to about 0.01%. None if no close in the search range does it."""
+    last = float(xrp["close"].iloc[-1])
+    steps = np.arange(1, int((MAX_UP if up else MAX_DOWN) * 100) + 1)
+    prev = last
+    for k in steps:
+        x = last * (1 + k / 100) if up else last * (1 - k / 100)
+        if _xrp_side(xrp, setting, x)[0] == want:
+            lo, hi = prev, x
+            for _ in range(20):
+                mid = (lo + hi) / 2
+                if _xrp_side(xrp, setting, mid)[0] == want:
+                    hi = mid
+                else:
+                    lo = mid
+            return float(hi)
+        prev = x
+    return None
+
+
+def trigger_levels(xrp: pd.DataFrame, setting: dict, btc_trigger: float, long_now: bool) -> Dict[str, Any]:
+    """What the next daily close would have to be to change the signal, from the frozen ATE code.
+    Flat: the lowest XRP close whose votes pass the setting's threshold, and the size it would take.
+    Long: the highest XRP close whose votes would fail it (the BTC level is the same 200-day line)."""
+    last = float(xrp["close"].iloc[-1])
+    xrp_ok, size_now = _xrp_side(xrp, setting, last)
+    out: Dict[str, Any] = {"xrp_last": last, "xrp_ok": xrp_ok, "btc_level": btc_trigger}
+    if long_now:
+        out["xrp_flat"] = _first_close(xrp, setting, want=False, up=False)
+    else:
+        fire = None if xrp_ok else _first_close(xrp, setting, want=True, up=True)
+        out["xrp_fire"] = fire
+        out["size_if_fired"] = size_now if xrp_ok else (_xrp_side(xrp, setting, fire)[1] if fire else None)
+    return out
+
+
 def compute_signal(xrp: pd.DataFrame, btc: pd.DataFrame) -> Optional[Dict[str, Any]]:
     """Latest daily ATE signal plus the facts behind it. None if there isn't enough history."""
     btc_close = btc["close"]
@@ -163,15 +219,23 @@ def compute_signal(xrp: pd.DataFrame, btc: pd.DataFrame) -> Optional[Dict[str, A
     votes = [S.s_donchian(xrp, **q) for q in S.STRATEGIES["Donchian"][1]] + \
             [S.s_macd(xrp, **q) for q in S.STRATEGIES["MACD"][1]]       # the same votes the ensemble counts
     votes_up = sum(int(v.iloc[-1] > 0) for v in votes)
+    votes_down = sum(int(v.iloc[-1] < 0) for v in votes)
+    xrp_sma200 = float(ind.sma(xrp["close"], 200).iloc[-1])
     b = R4._btc_close(xrp.index)
     b_sma = ind.sma(b, 200)
     btc_up = bool(b.iloc[-1] > b_sma.iloc[-1])
+    # The next daily close X turns the filter on when X > (sum of the last 199 closes + X) / 200,
+    # that is when X > the average of the last 199 closes.
+    btc_trigger = float(b.iloc[-199:].mean())
     vol = float(xrp["close"].pct_change().rolling(30).std().iloc[-1] * np.sqrt(365))
     return {
         "date": as_of.date().isoformat(), "size": size, "since": since.date().isoformat(),
         "setting": p, "votes_up": votes_up, "votes_n": len(votes), "btc_up": btc_up, "btc": float(b.iloc[-1]),
         "btc_sma200": float(b_sma.iloc[-1]), "vol": vol, "target": float(p["target"]),
-        "full_size": bool(p["full_size"]),
+        "full_size": bool(p["full_size"]), "votes_down": votes_down,
+        "down_counts": bool(xrp["close"].iloc[-1] < xrp_sma200), "xrp_sma200": xrp_sma200,
+        "btc_trigger": btc_trigger,
+        "levels": trigger_levels(xrp, p, btc_trigger, size > 0),
     }
 
 
@@ -188,6 +252,57 @@ def reason(sig: Dict[str, Any]) -> str:
     return f"Long: {votes}, BTC above its 200-day average, {size_txt}."
 
 
+def _price(x: float) -> str:
+    return f"{x:,.0f}" if x >= 1000 else f"{x:,.2f}" if x >= 10 else f"{x:.4f}"
+
+
+def _pct(x: float, ref: float) -> str:
+    return f"{x / ref - 1:+.1%}"
+
+
+def _dollars(size: float) -> str:
+    return f"{size:.0%} (${size * 100:,.0f} of $100, ${size * 1000:,.0f} of $1,000)"
+
+
+def trigger_line(sig: Dict[str, Any]) -> str:
+    """A few short lines on what it would take to fire (or to go flat), the size, and the votes.
+    Empty for an older signal dict that lacks the vote and trigger details."""
+    lv = sig.get("levels")
+    if "votes_down" not in sig or "btc_trigger" not in sig or not isinstance(lv, dict):
+        return ""
+    n, up, down = int(sig["votes_n"]), int(sig["votes_up"]), int(sig["votes_down"])
+    net = up - (down if sig.get("down_counts") else 0)
+    need = (f"needs up minus down of {n // 2 + 1}+ (full-size setting)" if sig["full_size"]
+            else "needs up minus down above 0 (partial-size setting)")
+    downs = (f"down votes count while XRP is under its 200-day avg (${_price(float(sig.get('xrp_sma200', 0)))})"
+             if sig.get("down_counts") else "down votes don't count (XRP is above its 200-day avg)")
+    votes = f"Votes: {up} up, {down} down of {n}, {downs}; {need}, now {net:+d}"
+    last, btc, level = float(lv["xrp_last"]), float(sig["btc"]), float(sig["btc_trigger"])
+    if sig["size"] > 0:
+        flat = lv.get("xrp_flat")
+        x_txt = (f"XRP at or below ${_price(flat)} ({_pct(flat, last)})" if flat
+                 else "no single XRP close down to -90% does it")
+        return (f"🎯 Holding {_dollars(float(sig['size']))}\n"
+                f"Goes flat on a daily close of {x_txt}, or BTC below ${_price(level)} ({_pct(level, btc)})\n"
+                f"{votes}")
+    btc_txt = (f"BTC filter ON (BTC ${_price(btc)}, needs to stay above ${_price(level)})" if sig["btc_up"]
+               else f"BTC above ${_price(level)} ({_pct(level, btc)}), filter OFF")
+    fire = lv.get("xrp_fire")
+    if lv.get("xrp_ok"):
+        xrp_txt = "XRP votes already pass"
+    elif fire:
+        xrp_txt = f"XRP at or above ${_price(fire)} ({_pct(fire, last)})"
+    else:
+        xrp_txt = "no single XRP close up to +200% does it (votes must build over days)"
+    blockers = [name for name, ok in (("XRP", lv.get("xrp_ok")), ("BTC", sig["btc_up"])) if not ok]
+    blocked = {2: "blocked by both", 1: f"blocked by {blockers[0] if blockers else ''}"}.get(len(blockers), "")
+    size = lv.get("size_if_fired")
+    size_txt = f"If it fired: {_dollars(float(size))}" if size else ""
+    return "\n".join(x for x in (
+        f"🎯 To fire (next daily close): {xrp_txt} • {btc_txt} • {blocked}".rstrip(" •"),
+        size_txt, votes) if x)
+
+
 def format_field(sig: Optional[Dict[str, Any]], source: str = "") -> tuple[str, str]:
     name = "🧠 ATE Daily Signal (XRP spot)"
     if sig is None:
@@ -198,7 +313,9 @@ def format_field(sig: Optional[Dict[str, Any]], source: str = "") -> tuple[str, 
     filt = (f"BTC 200-day filter: {'ON (longs allowed)' if sig['btc_up'] else 'OFF (longs blocked)'} — "
             f"BTC {gap:+.1%} vs its 200-day avg")
     src = f" • {source} daily closes" if source else ""
-    return name, (f"{state} since {since}\n{filt}\n{reason(sig)}\n"
+    trig = trigger_line(sig)
+    trig = f"{trig}\n" if trig else ""
+    return name, (f"{state} since {since}\n{filt}\n{reason(sig)}\n{trig}"
                   f"Close of {sig['date']} UTC{src}\n{NFA}")[:1024]
 
 

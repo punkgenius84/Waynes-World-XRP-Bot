@@ -62,6 +62,47 @@ class SignalTests(unittest.TestCase):
         self.assertEqual(sig["size"], 0.0)
         self.assertIn("BTC is below its 200-day average", A.reason(sig))
 
+    def test_btc_trigger_is_the_close_that_lifts_btc_over_its_next_average(self):
+        day = self.expected.dropna().index[-1]
+        sig = A.compute_signal(self.xrp.loc[:day], self.btc.loc[:day])
+        b = self.btc["close"].loc[:day]
+        x = sig["btc_trigger"]
+        for close, above in ((x * 1.0001, True), (x * 0.9999, False)):
+            nxt = pd.concat([b, pd.Series([close], index=[b.index[-1] + pd.Timedelta(days=1)])])
+            self.assertEqual(bool(nxt.iloc[-1] > nxt.tail(200).mean()), above)
+        self.assertEqual(sig["votes_up"] + sig["votes_down"] <= sig["votes_n"], True)
+        xrp = self.xrp["close"].loc[:day]
+        self.assertEqual(sig["down_counts"], bool(xrp.iloc[-1] < xrp.tail(200).mean()))
+
+    def test_xrp_levels_match_the_frozen_code_one_close_either_side(self):
+        # On the latest fixture day, the level reported is where the frozen ATE flips, checked
+        # directly by adding one close just past it and one just short of it.
+        from ate_indicator.candidates import adaptive_trend_ensemble
+        day = self.expected.dropna().index[-1]
+        xrp = self.xrp.loc[:day]
+        sig = A.compute_signal(xrp, self.btc.loc[:day])
+        lv, full = sig["levels"], sig["full_size"]
+
+        def passes(x):
+            d = A._with_next_close(xrp, x)
+            return float(adaptive_trend_ensemble(d, full).iloc[-1]) > 0
+
+        key = "xrp_flat" if sig["size"] > 0 else "xrp_fire"
+        level = lv.get(key)
+        if level is None:
+            # No level means the XRP side already passes (flat case) or no close in range flips it.
+            last = float(xrp["close"].iloc[-1])
+            edge = last * (1 + A.MAX_UP) if key == "xrp_fire" else last * (1 - A.MAX_DOWN)
+            self.assertTrue(lv.get("xrp_ok") if key == "xrp_fire" and lv.get("xrp_ok") else
+                            passes(edge) == (key == "xrp_flat"))
+            return
+        if key == "xrp_fire":
+            self.assertTrue(passes(level * 1.0005))
+            self.assertFalse(passes(level * 0.9995))
+        else:
+            self.assertFalse(passes(level * 0.9995))
+            self.assertTrue(passes(level * 1.0005))
+
     def test_short_history_gives_no_signal(self):
         self.assertIsNone(A.compute_signal(self.xrp.tail(500), self.btc.tail(500)))
 
@@ -89,6 +130,52 @@ class FormatTests(unittest.TestCase):
         _, text = A.format_field(self._sig(size=0.0, votes_up=5))
         self.assertIn("**FLAT**", text)
         self.assertIn("not enough XRP trend votes", text)
+
+    def _flat_sig(self, **lv):
+        levels = {"xrp_last": 0.7701, "xrp_ok": False, "btc_level": 69133.0, "xrp_fire": 0.9642,
+                  "size_if_fired": 0.3513}
+        levels.update(lv)
+        return self._sig(size=0.0, votes_up=6, votes_down=6, down_counts=True, xrp_sma200=1.1689,
+                         btc_up=False, btc=47601.21, btc_sma200=69121.3, btc_trigger=69133.0,
+                         target=0.4, full_size=True, levels=levels)
+
+    def test_flat_trigger_lines_give_both_levels_blocker_size_and_votes(self):
+        _, text = A.format_field(self._flat_sig(), "Coinbase")
+        self.assertIn("🎯 To fire (next daily close): XRP at or above $0.9642 (+25.2%)", text)
+        self.assertIn("BTC above $69,133 (+45.2%), filter OFF • blocked by both", text)
+        self.assertIn("If it fired: 35% ($35 of $100, $351 of $1,000)", text)
+        self.assertIn("Votes: 6 up, 6 down of 12, down votes count while XRP is under its 200-day avg ($1.1689)", text)
+        self.assertIn("needs up minus down of 7+ (full-size setting), now +0", text)
+        self.assertIn("not financial advice", text)
+        self.assertLessEqual(len(text), 1024)
+
+    def test_flat_with_xrp_ready_is_blocked_by_btc_only(self):
+        line = A.trigger_line(self._flat_sig(xrp_ok=True, xrp_fire=None, size_if_fired=0.58))
+        self.assertIn("XRP votes already pass", line)
+        self.assertIn("blocked by BTC", line)
+        self.assertNotIn("blocked by both", line)
+        self.assertIn("If it fired: 58% ($58 of $100, $580 of $1,000)", line)
+
+    def test_flat_with_btc_on_is_blocked_by_xrp_only(self):
+        sig = self._flat_sig()
+        sig.update(btc_up=True, btc=110.0, btc_trigger=99.0, down_counts=False)
+        line = A.trigger_line(sig)
+        self.assertIn("BTC filter ON (BTC $110.00, needs to stay above $99.00)", line)
+        self.assertIn("blocked by XRP", line)
+        self.assertIn("down votes don't count", line)
+
+    def test_long_shows_holding_size_and_flat_levels(self):
+        sig = self._sig(size=0.58, votes_up=9, votes_down=0, down_counts=False, btc_trigger=99.0,
+                        levels={"xrp_last": 1.0, "xrp_ok": True, "btc_level": 99.0, "xrp_flat": 0.88})
+        line = A.trigger_line(sig)
+        self.assertIn("🎯 Holding 58% ($58 of $100, $580 of $1,000)", line)
+        self.assertIn("Goes flat on a daily close of XRP at or below $0.8800 (-12.0%), or BTC below $99.00 (-10.0%)", line)
+        self.assertIn("needs up minus down of 7+ (full-size setting), now +9", line)
+
+    def test_old_signal_without_details_has_no_trigger_line(self):
+        self.assertEqual(A.trigger_line(self._sig()), "")
+        _, text = A.format_field(self._sig())
+        self.assertNotIn("🎯", text)
 
     def test_missing_data_still_says_not_financial_advice(self):
         _, text = A.format_field(None)
