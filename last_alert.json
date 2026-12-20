@@ -507,7 +507,7 @@
       "active_boundary": 1.6581,
       "last_invalidation": null,
       "last_structure_change": null,
-      "last_checked_candle": "2026-12-19 20:00 UTC",
+      "last_checked_candle": "2026-12-20 00:00 UTC",
       "active_range_low": 0.65,
       "active_range_high": 1.6581,
       "last_range_break": {
@@ -531,7 +531,7 @@
         "close": 0.9367,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2026-12-19 20:00 UTC",
+      "last_checked_candle": "2026-12-20 00:00 UTC",
       "active_range_low": 0.7143,
       "active_range_high": 0.8341,
       "last_range_break": {
@@ -544,40 +544,40 @@
       }
     },
     "1H": {
-      "direction": "BULLISH",
+      "direction": "NEUTRAL",
       "last_bias_shift": {
-        "from": "NEUTRAL",
-        "to": "BULLISH",
-        "at": "2026-12-19 23:00 UTC",
+        "from": "BULLISH",
+        "to": "NEUTRAL",
+        "at": "2026-12-20 01:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.794
+        "close": 0.7908
       },
-      "last_checked_candle": "2026-12-19 23:00 UTC"
+      "last_checked_candle": "2026-12-20 01:00 UTC"
     },
     "15m": {
-      "direction": "BULLISH",
+      "direction": "BEARISH",
       "last_bias_shift": {
-        "from": "BEARISH",
-        "to": "BULLISH",
-        "at": "2026-12-19 23:00 UTC",
+        "from": "BULLISH",
+        "to": "BEARISH",
+        "at": "2026-12-20 01:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7944
+        "close": 0.7907
       },
-      "last_checked_candle": "2026-12-19 23:00 UTC"
+      "last_checked_candle": "2026-12-20 01:00 UTC"
     },
     "5m": {
-      "direction": "BULLISH",
+      "direction": "BEARISH",
       "last_bias_shift": {
-        "from": "BEARISH",
-        "to": "BULLISH",
-        "at": "2026-12-19 23:00 UTC",
+        "from": "BULLISH",
+        "to": "BEARISH",
+        "at": "2026-12-20 01:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7942
+        "close": 0.7908
       },
-      "last_checked_candle": "2026-12-19 23:00 UTC"
+      "last_checked_candle": "2026-12-20 01:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-19T23:00:56+00:00",
+  "last_full_report_utc": "2026-12-20T01:01:02+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
@@ -657,7 +657,10 @@
         "at": "2026-12-18T23:01:16.959633+00:00",
         "direction": "SHORT",
         "price": 0.7686,
-        "reason": "daily downtrend + 1H RSI 60 bounce (sell the bounce)"
+        "reason": "daily downtrend + 1H RSI 60 bounce (sell the bounce)",
+        "exit_price": 0.7931,
+        "result": -3.188,
+        "win": false
       }
     ]
   },
@@ -669,11 +672,18 @@
         "at": "2026-12-13T19:00:37.348043+00:00",
         "price": 0.7886,
         "hold_hours": 168
+      },
+      {
+        "kind": "BOUNCE",
+        "side": "SHORT",
+        "at": "2026-12-20T01:00:59.607218+00:00",
+        "price": 0.7909,
+        "hold_hours": 72
       }
     ]
   },
   "ate_ping": {
-    "date": "2026-12-18",
+    "date": "2026-12-19",
     "size": 0.0
   }
 }
