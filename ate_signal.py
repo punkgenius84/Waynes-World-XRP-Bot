@@ -276,7 +276,8 @@ def trigger_line(sig: Dict[str, Any]) -> str:
             else "needs up minus down above 0 (partial-size setting)")
     downs = (f"down votes count while XRP is under its 200-day avg (${_price(float(sig.get('xrp_sma200', 0)))})"
              if sig.get("down_counts") else "down votes don't count (XRP is above its 200-day avg)")
-    votes = f"Votes: {up} up, {down} down of {n}, {downs}; {need}, now {net:+d}"
+    neutral = max(n - up - down, 0)                     # votes sitting at 0 (neither up nor down)
+    votes = f"Votes: {up} up, {down} down, {neutral} neutral of {n}, {downs}; {need}, now {net:+d}"
     last, btc, level = float(lv["xrp_last"]), float(sig["btc"]), float(sig["btc_trigger"])
     if sig["size"] > 0:
         flat = lv.get("xrp_flat")

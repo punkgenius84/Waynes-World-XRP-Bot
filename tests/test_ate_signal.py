@@ -144,10 +144,15 @@ class FormatTests(unittest.TestCase):
         self.assertIn("🎯 To fire (next daily close): XRP at or above $0.9642 (+25.2%)", text)
         self.assertIn("BTC above $69,133 (+45.2%), filter OFF • blocked by both", text)
         self.assertIn("If it fired: 35% ($35 of $100, $351 of $1,000)", text)
-        self.assertIn("Votes: 6 up, 6 down of 12, down votes count while XRP is under its 200-day avg ($1.1689)", text)
+        self.assertIn("Votes: 6 up, 6 down, 0 neutral of 12, down votes count while XRP is under its 200-day avg ($1.1689)", text)
         self.assertIn("needs up minus down of 7+ (full-size setting), now +0", text)
         self.assertIn("not financial advice", text)
         self.assertLessEqual(len(text), 1024)
+
+    def test_vote_line_counts_neutral_votes(self):
+        line = A.trigger_line(self._flat_sig() | {"votes_down": 4})
+        self.assertIn("Votes: 6 up, 4 down, 2 neutral of 12", line)
+        self.assertIn("now +2", line)
 
     def test_flat_with_xrp_ready_is_blocked_by_btc_only(self):
         line = A.trigger_line(self._flat_sig(xrp_ok=True, xrp_fire=None, size_if_fired=0.58))
