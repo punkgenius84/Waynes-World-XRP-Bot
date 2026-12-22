@@ -507,7 +507,7 @@
       "active_boundary": 1.6581,
       "last_invalidation": null,
       "last_structure_change": null,
-      "last_checked_candle": "2026-12-22 16:00 UTC",
+      "last_checked_candle": "2026-12-22 20:00 UTC",
       "active_range_low": 0.65,
       "active_range_high": 1.6581,
       "last_range_break": {
@@ -531,7 +531,7 @@
         "close": 0.9367,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2026-12-22 16:00 UTC",
+      "last_checked_candle": "2026-12-22 20:00 UTC",
       "active_range_low": 0.7143,
       "active_range_high": 0.8022,
       "last_range_break": {
@@ -544,26 +544,26 @@
       }
     },
     "1H": {
-      "direction": "NEUTRAL",
+      "direction": "BULLISH",
       "last_bias_shift": {
-        "from": "BEARISH",
-        "to": "NEUTRAL",
-        "at": "2026-12-22 19:00 UTC",
+        "from": "NEUTRAL",
+        "to": "BULLISH",
+        "at": "2026-12-22 21:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7416
+        "close": 0.7682
       },
-      "last_checked_candle": "2026-12-22 19:00 UTC"
+      "last_checked_candle": "2026-12-22 21:00 UTC"
     },
     "15m": {
-      "direction": "NEUTRAL",
+      "direction": "BULLISH",
       "last_bias_shift": {
-        "from": "BEARISH",
-        "to": "NEUTRAL",
-        "at": "2026-12-22 19:00 UTC",
+        "from": "NEUTRAL",
+        "to": "BULLISH",
+        "at": "2026-12-22 21:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7416
+        "close": 0.7682
       },
-      "last_checked_candle": "2026-12-22 19:00 UTC"
+      "last_checked_candle": "2026-12-22 21:00 UTC"
     },
     "5m": {
       "direction": "BULLISH",
@@ -574,10 +574,10 @@
         "timestamp_basis": "close",
         "close": 0.7413
       },
-      "last_checked_candle": "2026-12-22 19:00 UTC"
+      "last_checked_candle": "2026-12-22 21:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-22T19:01:08+00:00",
+  "last_full_report_utc": "2026-12-22T21:01:05+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
@@ -689,6 +689,12 @@
         "direction": "WATCH",
         "price": 0.7425,
         "reason": "4H RSI 27 oversold \u2014 bounce watch, no tested edge"
+      },
+      {
+        "at": "2026-12-22T21:01:01.857832+00:00",
+        "direction": "SHORT",
+        "price": 0.766,
+        "reason": "daily downtrend + 1H RSI 72 bounce (sell the bounce)"
       }
     ]
   },
