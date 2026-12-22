@@ -507,7 +507,7 @@
       "active_boundary": 1.6581,
       "last_invalidation": null,
       "last_structure_change": null,
-      "last_checked_candle": "2026-12-21 20:00 UTC",
+      "last_checked_candle": "2026-12-22 00:00 UTC",
       "active_range_low": 0.65,
       "active_range_high": 1.6581,
       "last_range_break": {
@@ -531,7 +531,7 @@
         "close": 0.9367,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2026-12-21 20:00 UTC",
+      "last_checked_candle": "2026-12-22 00:00 UTC",
       "active_range_low": 0.7143,
       "active_range_high": 0.8022,
       "last_range_break": {
@@ -552,32 +552,32 @@
         "timestamp_basis": "close",
         "close": 0.7829
       },
-      "last_checked_candle": "2026-12-21 23:00 UTC"
+      "last_checked_candle": "2026-12-22 01:00 UTC"
     },
     "15m": {
-      "direction": "BULLISH",
+      "direction": "NEUTRAL",
       "last_bias_shift": {
-        "from": "NEUTRAL",
-        "to": "BULLISH",
-        "at": "2026-12-21 23:00 UTC",
+        "from": "BULLISH",
+        "to": "NEUTRAL",
+        "at": "2026-12-22 01:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.754
+        "close": 0.7521
       },
-      "last_checked_candle": "2026-12-21 23:00 UTC"
+      "last_checked_candle": "2026-12-22 01:00 UTC"
     },
     "5m": {
-      "direction": "BULLISH",
+      "direction": "BEARISH",
       "last_bias_shift": {
-        "from": "NEUTRAL",
-        "to": "BULLISH",
-        "at": "2026-12-21 23:00 UTC",
+        "from": "BULLISH",
+        "to": "BEARISH",
+        "at": "2026-12-22 01:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7547
+        "close": 0.7523
       },
-      "last_checked_candle": "2026-12-21 23:00 UTC"
+      "last_checked_candle": "2026-12-22 01:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-21T23:01:02+00:00",
+  "last_full_report_utc": "2026-12-22T01:01:04+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
@@ -711,7 +711,7 @@
     ]
   },
   "ate_ping": {
-    "date": "2026-12-20",
+    "date": "2026-12-21",
     "size": 0.0
   }
 }
