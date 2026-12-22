@@ -552,32 +552,32 @@
         "timestamp_basis": "close",
         "close": 0.7402
       },
-      "last_checked_candle": "2026-12-22 13:00 UTC"
+      "last_checked_candle": "2026-12-22 15:00 UTC"
     },
     "15m": {
-      "direction": "BEARISH",
+      "direction": "NEUTRAL",
       "last_bias_shift": {
-        "from": "BULLISH",
-        "to": "BEARISH",
-        "at": "2026-12-22 13:00 UTC",
+        "from": "BEARISH",
+        "to": "NEUTRAL",
+        "at": "2026-12-22 15:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7402
+        "close": 0.7429
       },
-      "last_checked_candle": "2026-12-22 13:00 UTC"
+      "last_checked_candle": "2026-12-22 15:00 UTC"
     },
     "5m": {
-      "direction": "BEARISH",
+      "direction": "BULLISH",
       "last_bias_shift": {
-        "from": "BULLISH",
-        "to": "BEARISH",
-        "at": "2026-12-22 13:00 UTC",
+        "from": "BEARISH",
+        "to": "BULLISH",
+        "at": "2026-12-22 15:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7406
+        "close": 0.7428
       },
-      "last_checked_candle": "2026-12-22 13:00 UTC"
+      "last_checked_candle": "2026-12-22 15:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-22T13:01:06+00:00",
+  "last_full_report_utc": "2026-12-22T15:01:13+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
@@ -679,7 +679,16 @@
         "at": "2026-12-21T13:01:07.946727+00:00",
         "direction": "WATCH",
         "price": 0.7547,
-        "reason": "4H RSI 30 oversold \u2014 bounce watch, no tested edge"
+        "reason": "4H RSI 30 oversold \u2014 bounce watch, no tested edge",
+        "exit_price": 0.7386,
+        "result": -2.133,
+        "win": false
+      },
+      {
+        "at": "2026-12-22T15:01:10.406420+00:00",
+        "direction": "WATCH",
+        "price": 0.7425,
+        "reason": "4H RSI 27 oversold \u2014 bounce watch, no tested edge"
       }
     ]
   },
