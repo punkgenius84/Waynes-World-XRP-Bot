@@ -507,7 +507,7 @@
       "active_boundary": 1.6581,
       "last_invalidation": null,
       "last_structure_change": null,
-      "last_checked_candle": "2026-12-25 04:00 UTC",
+      "last_checked_candle": "2026-12-25 08:00 UTC",
       "active_range_low": 0.65,
       "active_range_high": 1.6581,
       "last_range_break": {
@@ -531,7 +531,7 @@
         "close": 0.9367,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2026-12-25 04:00 UTC",
+      "last_checked_candle": "2026-12-25 08:00 UTC",
       "active_range_low": 0.7345,
       "active_range_high": 0.8022,
       "last_range_break": {
@@ -552,7 +552,7 @@
         "timestamp_basis": "close",
         "close": 0.8099
       },
-      "last_checked_candle": "2026-12-25 07:00 UTC"
+      "last_checked_candle": "2026-12-25 09:00 UTC"
     },
     "15m": {
       "direction": "BULLISH",
@@ -563,21 +563,21 @@
         "timestamp_basis": "close",
         "close": 0.8174
       },
-      "last_checked_candle": "2026-12-25 07:00 UTC"
+      "last_checked_candle": "2026-12-25 09:00 UTC"
     },
     "5m": {
-      "direction": "NEUTRAL",
+      "direction": "BULLISH",
       "last_bias_shift": {
-        "from": "BEARISH",
-        "to": "NEUTRAL",
-        "at": "2026-12-25 07:00 UTC",
+        "from": "NEUTRAL",
+        "to": "BULLISH",
+        "at": "2026-12-25 09:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.8173
+        "close": 0.8203
       },
-      "last_checked_candle": "2026-12-25 07:00 UTC"
+      "last_checked_candle": "2026-12-25 09:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-25T07:01:15+00:00",
+  "last_full_report_utc": "2026-12-25T09:01:02+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
@@ -710,6 +710,12 @@
         "exit_price": 0.8104,
         "result": -4.5,
         "win": false
+      },
+      {
+        "at": "2026-12-25T09:00:59.537359+00:00",
+        "direction": "SHORT",
+        "price": 0.8193,
+        "reason": "daily downtrend + 1H RSI 69 bounce (sell the bounce)"
       }
     ]
   },
