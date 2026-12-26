@@ -514,7 +514,7 @@
         "close": 0.8185,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2026-12-26 00:00 UTC",
+      "last_checked_candle": "2026-12-26 04:00 UTC",
       "active_range_low": 0.7143,
       "active_range_high": 1.6581,
       "last_range_break": {
@@ -538,7 +538,7 @@
         "close": 0.9367,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2026-12-26 00:00 UTC",
+      "last_checked_candle": "2026-12-26 04:00 UTC",
       "active_range_low": 0.7345,
       "active_range_high": 0.8022,
       "last_range_break": {
@@ -551,15 +551,15 @@
       }
     },
     "1H": {
-      "direction": "NEUTRAL",
+      "direction": "BEARISH",
       "last_bias_shift": {
-        "from": "BULLISH",
-        "to": "NEUTRAL",
-        "at": "2026-12-26 03:00 UTC",
+        "from": "NEUTRAL",
+        "to": "BEARISH",
+        "at": "2026-12-26 05:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.8097
+        "close": 0.8021
       },
-      "last_checked_candle": "2026-12-26 03:00 UTC"
+      "last_checked_candle": "2026-12-26 05:00 UTC"
     },
     "15m": {
       "direction": "BEARISH",
@@ -570,21 +570,21 @@
         "timestamp_basis": "close",
         "close": 0.8099
       },
-      "last_checked_candle": "2026-12-26 03:00 UTC"
+      "last_checked_candle": "2026-12-26 05:00 UTC"
     },
     "5m": {
-      "direction": "BEARISH",
+      "direction": "NEUTRAL",
       "last_bias_shift": {
-        "from": "BULLISH",
-        "to": "BEARISH",
-        "at": "2026-12-26 03:00 UTC",
+        "from": "BEARISH",
+        "to": "NEUTRAL",
+        "at": "2026-12-26 05:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.8097
+        "close": 0.8018
       },
-      "last_checked_candle": "2026-12-26 03:00 UTC"
+      "last_checked_candle": "2026-12-26 05:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-26T03:01:08+00:00",
+  "last_full_report_utc": "2026-12-26T05:00:55+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
