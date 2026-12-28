@@ -514,7 +514,7 @@
         "close": 0.8185,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2026-12-27 20:00 UTC",
+      "last_checked_candle": "2026-12-28 00:00 UTC",
       "active_range_low": 0.7143,
       "active_range_high": 1.6581,
       "last_range_break": {
@@ -538,9 +538,9 @@
         "close": 0.9367,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2026-12-27 20:00 UTC",
+      "last_checked_candle": "2026-12-28 00:00 UTC",
       "active_range_low": 0.7345,
-      "active_range_high": 0.8022,
+      "active_range_high": 0.8323,
       "last_range_break": {
         "direction": "UPSIDE",
         "boundary": 0.8022,
@@ -559,7 +559,7 @@
         "timestamp_basis": "close",
         "close": 0.7991
       },
-      "last_checked_candle": "2026-12-27 23:00 UTC"
+      "last_checked_candle": "2026-12-28 01:00 UTC"
     },
     "15m": {
       "direction": "BEARISH",
@@ -570,7 +570,7 @@
         "timestamp_basis": "close",
         "close": 0.7976
       },
-      "last_checked_candle": "2026-12-27 23:00 UTC"
+      "last_checked_candle": "2026-12-28 01:00 UTC"
     },
     "5m": {
       "direction": "NEUTRAL",
@@ -581,10 +581,10 @@
         "timestamp_basis": "close",
         "close": 0.7966
       },
-      "last_checked_candle": "2026-12-27 23:00 UTC"
+      "last_checked_candle": "2026-12-28 01:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-27T23:01:21+00:00",
+  "last_full_report_utc": "2026-12-28T01:01:17+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
@@ -608,7 +608,10 @@
         "p25": 0.7244385824758516,
         "p50": 0.7635520826948471,
         "p75": 0.8034280204598346,
-        "p90": 0.8449583338762209
+        "p90": 0.8449583338762209,
+        "actual": 0.789,
+        "in80": true,
+        "in50": true
       },
       "2026-W53": {
         "made_at": "2026-12-27T13:01:03.388748+00:00",
@@ -773,7 +776,9 @@
         "side": "SHORT",
         "at": "2026-12-25T01:00:54.210321+00:00",
         "price": 0.8109,
-        "hold_hours": 72
+        "hold_hours": 72,
+        "result": 2.639,
+        "win": true
       },
       {
         "kind": "TREND",
@@ -785,7 +790,7 @@
     ]
   },
   "ate_ping": {
-    "date": "2026-12-26",
+    "date": "2026-12-27",
     "size": 0.0
   }
 }
