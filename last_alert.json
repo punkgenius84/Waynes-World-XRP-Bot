@@ -514,7 +514,7 @@
         "close": 0.8185,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2026-12-28 00:00 UTC",
+      "last_checked_candle": "2026-12-28 04:00 UTC",
       "active_range_low": 0.7143,
       "active_range_high": 1.6581,
       "last_range_break": {
@@ -538,7 +538,7 @@
         "close": 0.9367,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2026-12-28 00:00 UTC",
+      "last_checked_candle": "2026-12-28 04:00 UTC",
       "active_range_low": 0.7345,
       "active_range_high": 0.8323,
       "last_range_break": {
@@ -559,7 +559,7 @@
         "timestamp_basis": "close",
         "close": 0.7991
       },
-      "last_checked_candle": "2026-12-28 03:00 UTC"
+      "last_checked_candle": "2026-12-28 05:00 UTC"
     },
     "15m": {
       "direction": "BEARISH",
@@ -570,21 +570,21 @@
         "timestamp_basis": "close",
         "close": 0.7976
       },
-      "last_checked_candle": "2026-12-28 03:00 UTC"
+      "last_checked_candle": "2026-12-28 05:00 UTC"
     },
     "5m": {
-      "direction": "BEARISH",
+      "direction": "NEUTRAL",
       "last_bias_shift": {
-        "from": "NEUTRAL",
-        "to": "BEARISH",
-        "at": "2026-12-28 03:00 UTC",
+        "from": "BEARISH",
+        "to": "NEUTRAL",
+        "at": "2026-12-28 05:00 UTC",
         "timestamp_basis": "close",
         "close": 0.7794
       },
-      "last_checked_candle": "2026-12-28 03:00 UTC"
+      "last_checked_candle": "2026-12-28 05:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-28T03:01:05+00:00",
+  "last_full_report_utc": "2026-12-28T05:00:56+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
@@ -739,6 +739,12 @@
         "exit_price": 0.7996,
         "result": 2.404,
         "win": true
+      },
+      {
+        "at": "2026-12-28T05:00:54.073704+00:00",
+        "direction": "WATCH",
+        "price": 0.7788,
+        "reason": "4H RSI 26 oversold \u2014 bounce watch, no tested edge"
       }
     ]
   },
