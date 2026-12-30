@@ -514,7 +514,7 @@
         "close": 0.8185,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2026-12-30 16:00 UTC",
+      "last_checked_candle": "2026-12-30 20:00 UTC",
       "active_range_low": 0.7143,
       "active_range_high": 1.6581,
       "last_range_break": {
@@ -538,7 +538,7 @@
         "close": 0.9367,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2026-12-30 16:00 UTC",
+      "last_checked_candle": "2026-12-30 20:00 UTC",
       "active_range_low": 0.7345,
       "active_range_high": 0.8323,
       "last_range_break": {
@@ -559,7 +559,7 @@
         "timestamp_basis": "close",
         "close": 0.7462
       },
-      "last_checked_candle": "2026-12-30 19:00 UTC"
+      "last_checked_candle": "2026-12-30 21:00 UTC"
     },
     "15m": {
       "direction": "BEARISH",
@@ -570,7 +570,7 @@
         "timestamp_basis": "close",
         "close": 0.7468
       },
-      "last_checked_candle": "2026-12-30 19:00 UTC"
+      "last_checked_candle": "2026-12-30 21:00 UTC"
     },
     "5m": {
       "direction": "BEARISH",
@@ -581,10 +581,10 @@
         "timestamp_basis": "close",
         "close": 0.7462
       },
-      "last_checked_candle": "2026-12-30 19:00 UTC"
+      "last_checked_candle": "2026-12-30 21:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-30T19:01:11+00:00",
+  "last_full_report_utc": "2026-12-30T21:01:10+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
