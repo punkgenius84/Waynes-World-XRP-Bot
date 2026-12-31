@@ -559,7 +559,7 @@
         "timestamp_basis": "close",
         "close": 0.7646
       },
-      "last_checked_candle": "2026-12-31 09:00 UTC"
+      "last_checked_candle": "2026-12-31 11:00 UTC"
     },
     "15m": {
       "direction": "BEARISH",
@@ -570,7 +570,7 @@
         "timestamp_basis": "close",
         "close": 0.7621
       },
-      "last_checked_candle": "2026-12-31 09:00 UTC"
+      "last_checked_candle": "2026-12-31 11:00 UTC"
     },
     "5m": {
       "direction": "BEARISH",
@@ -581,10 +581,10 @@
         "timestamp_basis": "close",
         "close": 0.7652
       },
-      "last_checked_candle": "2026-12-31 09:00 UTC"
+      "last_checked_candle": "2026-12-31 11:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-31T09:01:05+00:00",
+  "last_full_report_utc": "2026-12-31T11:01:10+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
@@ -771,7 +771,16 @@
         "at": "2026-12-30T09:01:05.135047+00:00",
         "direction": "SHORT",
         "price": 0.7575,
-        "reason": "daily downtrend + 1H RSI 70 bounce (sell the bounce)"
+        "reason": "daily downtrend + 1H RSI 70 bounce (sell the bounce)",
+        "exit_price": 0.7589,
+        "result": -0.185,
+        "win": false
+      },
+      {
+        "at": "2026-12-31T11:01:06.754989+00:00",
+        "direction": "SHORT",
+        "price": 0.7539,
+        "reason": "daily downtrend + 1H RSI 65 bounce (sell the bounce)"
       }
     ]
   },
