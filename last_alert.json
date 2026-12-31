@@ -559,7 +559,7 @@
         "timestamp_basis": "close",
         "close": 0.7669
       },
-      "last_checked_candle": "2026-12-31 01:00 UTC"
+      "last_checked_candle": "2026-12-31 03:00 UTC"
     },
     "15m": {
       "direction": "BULLISH",
@@ -570,7 +570,7 @@
         "timestamp_basis": "close",
         "close": 0.7529
       },
-      "last_checked_candle": "2026-12-31 01:00 UTC"
+      "last_checked_candle": "2026-12-31 03:00 UTC"
     },
     "5m": {
       "direction": "BULLISH",
@@ -581,10 +581,10 @@
         "timestamp_basis": "close",
         "close": 0.7535
       },
-      "last_checked_candle": "2026-12-31 01:00 UTC"
+      "last_checked_candle": "2026-12-31 03:00 UTC"
     }
   },
-  "last_full_report_utc": "2026-12-31T01:00:59+00:00",
+  "last_full_report_utc": "2026-12-31T03:01:02+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
