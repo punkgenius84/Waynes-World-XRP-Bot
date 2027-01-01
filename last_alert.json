@@ -514,7 +514,7 @@
         "close": 0.8185,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2027-01-01 00:00 UTC",
+      "last_checked_candle": "2027-01-01 04:00 UTC",
       "active_range_low": 0.7143,
       "active_range_high": 1.6581,
       "last_range_break": {
@@ -538,7 +538,7 @@
         "close": 0.9367,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2027-01-01 00:00 UTC",
+      "last_checked_candle": "2027-01-01 04:00 UTC",
       "active_range_low": 0.7345,
       "active_range_high": 0.8323,
       "last_range_break": {
@@ -551,40 +551,40 @@
       }
     },
     "1H": {
-      "direction": "NEUTRAL",
-      "last_bias_shift": {
-        "from": "BEARISH",
-        "to": "NEUTRAL",
-        "at": "2027-01-01 03:00 UTC",
-        "timestamp_basis": "close",
-        "close": 0.7409
-      },
-      "last_checked_candle": "2027-01-01 03:00 UTC"
-    },
-    "15m": {
-      "direction": "BULLISH",
+      "direction": "BEARISH",
       "last_bias_shift": {
         "from": "NEUTRAL",
-        "to": "BULLISH",
-        "at": "2027-01-01 03:00 UTC",
+        "to": "BEARISH",
+        "at": "2027-01-01 05:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7409
+        "close": 0.7388
       },
-      "last_checked_candle": "2027-01-01 03:00 UTC"
+      "last_checked_candle": "2027-01-01 05:00 UTC"
+    },
+    "15m": {
+      "direction": "BEARISH",
+      "last_bias_shift": {
+        "from": "BULLISH",
+        "to": "BEARISH",
+        "at": "2027-01-01 05:00 UTC",
+        "timestamp_basis": "close",
+        "close": 0.7391
+      },
+      "last_checked_candle": "2027-01-01 05:00 UTC"
     },
     "5m": {
-      "direction": "BULLISH",
+      "direction": "BEARISH",
       "last_bias_shift": {
-        "from": "BEARISH",
-        "to": "BULLISH",
-        "at": "2027-01-01 03:00 UTC",
+        "from": "BULLISH",
+        "to": "BEARISH",
+        "at": "2027-01-01 05:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7407
+        "close": 0.7388
       },
-      "last_checked_candle": "2027-01-01 03:00 UTC"
+      "last_checked_candle": "2027-01-01 05:00 UTC"
     }
   },
-  "last_full_report_utc": "2027-01-01T03:00:57+00:00",
+  "last_full_report_utc": "2027-01-01T05:01:05+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
