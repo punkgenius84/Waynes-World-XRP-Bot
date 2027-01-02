@@ -514,14 +514,14 @@
         "close": 0.8185,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2027-01-02 12:00 UTC",
+      "last_checked_candle": "2027-01-02 16:00 UTC",
       "active_range_low": 0.7143,
       "active_range_high": 1.6581,
       "last_range_break": {
         "direction": "DOWNSIDE",
-        "boundary": 0.8593,
-        "close": 0.8441,
-        "at": "2026-12-03 20:00 UTC",
+        "boundary": 0.7143,
+        "close": 0.7135,
+        "at": "2027-01-02 16:00 UTC",
         "timestamp_basis": "close",
         "confirmation": "4H candle close"
       }
@@ -538,7 +538,7 @@
         "close": 0.9367,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2027-01-02 12:00 UTC",
+      "last_checked_candle": "2027-01-02 16:00 UTC",
       "active_range_low": 0.7345,
       "active_range_high": 0.7767,
       "last_range_break": {
@@ -559,7 +559,7 @@
         "timestamp_basis": "close",
         "close": 0.7198
       },
-      "last_checked_candle": "2027-01-02 15:00 UTC"
+      "last_checked_candle": "2027-01-02 17:00 UTC"
     },
     "15m": {
       "direction": "BEARISH",
@@ -570,7 +570,7 @@
         "timestamp_basis": "close",
         "close": 0.7148
       },
-      "last_checked_candle": "2027-01-02 15:00 UTC"
+      "last_checked_candle": "2027-01-02 17:00 UTC"
     },
     "5m": {
       "direction": "BEARISH",
@@ -581,10 +581,10 @@
         "timestamp_basis": "close",
         "close": 0.7149
       },
-      "last_checked_candle": "2027-01-02 15:00 UTC"
+      "last_checked_candle": "2027-01-02 17:00 UTC"
     }
   },
-  "last_full_report_utc": "2027-01-02T15:01:07+00:00",
+  "last_full_report_utc": "2027-01-02T17:00:56+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
