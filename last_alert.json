@@ -514,7 +514,7 @@
         "close": 0.8185,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2027-01-02 04:00 UTC",
+      "last_checked_candle": "2027-01-02 08:00 UTC",
       "active_range_low": 0.7143,
       "active_range_high": 1.6581,
       "last_range_break": {
@@ -538,7 +538,7 @@
         "close": 0.9367,
         "note": "label transition; prior boundary not breached"
       },
-      "last_checked_candle": "2027-01-02 04:00 UTC",
+      "last_checked_candle": "2027-01-02 08:00 UTC",
       "active_range_low": 0.7345,
       "active_range_high": 0.8323,
       "last_range_break": {
@@ -559,32 +559,32 @@
         "timestamp_basis": "close",
         "close": 0.7293
       },
-      "last_checked_candle": "2027-01-02 07:00 UTC"
+      "last_checked_candle": "2027-01-02 09:00 UTC"
     },
     "15m": {
-      "direction": "BEARISH",
+      "direction": "NEUTRAL",
       "last_bias_shift": {
-        "from": "BULLISH",
-        "to": "BEARISH",
-        "at": "2027-01-01 21:00 UTC",
+        "from": "BEARISH",
+        "to": "NEUTRAL",
+        "at": "2027-01-02 09:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7464
+        "close": 0.7164
       },
-      "last_checked_candle": "2027-01-02 07:00 UTC"
+      "last_checked_candle": "2027-01-02 09:00 UTC"
     },
     "5m": {
-      "direction": "BEARISH",
+      "direction": "NEUTRAL",
       "last_bias_shift": {
-        "from": "BULLISH",
-        "to": "BEARISH",
-        "at": "2027-01-01 19:00 UTC",
+        "from": "BEARISH",
+        "to": "NEUTRAL",
+        "at": "2027-01-02 09:00 UTC",
         "timestamp_basis": "close",
-        "close": 0.7497
+        "close": 0.7164
       },
-      "last_checked_candle": "2027-01-02 07:00 UTC"
+      "last_checked_candle": "2027-01-02 09:00 UTC"
     }
   },
-  "last_full_report_utc": "2027-01-02T07:00:59+00:00",
+  "last_full_report_utc": "2027-01-02T09:01:02+00:00",
   "week_outlook": {
     "calls": {
       "2026-W51": {
@@ -803,6 +803,12 @@
         "direction": "SHORT",
         "price": 0.7475,
         "reason": "daily downtrend + 1H RSI 63 bounce (sell the bounce)"
+      },
+      {
+        "at": "2027-01-02T09:01:00.029893+00:00",
+        "direction": "WATCH",
+        "price": 0.7161,
+        "reason": "4H RSI 28 oversold \u2014 bounce watch, no tested edge"
       }
     ]
   },
